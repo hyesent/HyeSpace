@@ -25,43 +25,94 @@ const inDevelopment = [
 
 const NetworkCanvas = () => {
   const canvasRef = useRef(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
-    const ctx = canvas.getContext("2d");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let width = 0, height = 0, raf = 0;
+
+    // Keep the portfolio animation functional on older mobile browsers too.
+    const ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+    if (!ctx) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let raf = 0;
     let nodes = [];
+    let disposed = false;
+
     const resize = () => {
+      if (disposed) return;
       const rect = canvas.getBoundingClientRect();
-      width = rect.width; height = rect.height;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      width = Math.max(1, rect.width || window.innerWidth || 1);
+      height = Math.max(1, rect.height || window.innerHeight || 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
-      nodes = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: Math.random() * 1.4 + .5 }));
-      draw();
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: Math.random() * 1.4 + 0.5,
+      }));
     };
+
     const draw = () => {
+      if (disposed) return;
       ctx.clearRect(0, 0, width, height);
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
         for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j]; const dx = a.x - b.x; const dy = a.y - b.y; const d = Math.hypot(dx, dy);
-          if (d < 125) { ctx.strokeStyle = `rgba(107, 177, 255, ${(1 - d / 125) * .22})`; ctx.lineWidth = .65; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance < 125) {
+            ctx.strokeStyle = `rgba(107,177,255,${(1 - distance / 125) * 0.22})`;
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
         }
-        ctx.fillStyle = "rgba(113, 214, 238, .68)"; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
-        if (!reduced) { a.x += a.vx; a.y += a.vy; if (a.x < -10 || a.x > width + 10) a.vx *= -1; if (a.y < -10 || a.y > height + 10) a.vy *= -1; }
+        ctx.fillStyle = "rgba(113,214,238,0.78)";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+        a.x += a.vx;
+        a.y += a.vy;
+        if (a.x < -10 || a.x > width + 10) a.vx *= -1;
+        if (a.y < -10 || a.y > height + 10) a.vy *= -1;
       }
     };
-    const tick = () => { draw(); raf = requestAnimationFrame(tick); };
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+
+    const tick = () => {
+      draw();
+      raf = window.requestAnimationFrame(tick);
+    };
+
     resize();
-    if (!reduced) raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
+    draw();
+    // ResizeObserver is optional; window resize is the compatibility fallback.
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(resize);
+      observer.observe(canvas);
+    }
+    window.addEventListener("resize", resize, { passive: true });
+    raf = window.requestAnimationFrame(tick);
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      if (observer) observer.disconnect();
+    };
   }, []);
+
   return <canvas className="dev-network-canvas" ref={canvasRef} aria-hidden="true" />;
 };
 
