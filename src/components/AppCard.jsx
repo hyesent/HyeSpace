@@ -14,8 +14,15 @@ const AppCard = ({ app }) => {
     signInWithGoogle,
     downloadCounts,
     incrementDownload,
-    ratings,
-    setRating,
+    reviewStats,
+    userReviews,
+    appReviews,
+    reviewLoading,
+    reviewPageInfo,
+    fetchAppReviews,
+    submitAppReview,
+    deleteAppReview,
+    reportAppReview,
     wishlist,
     toggleWishlist,
     isWishlisted,
@@ -28,10 +35,20 @@ const AppCard = ({ app }) => {
   const [lightboxImg, setLightboxImg] = useState(null);
   const [showQR, setShowQR] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState(null);
+  const [showReviews, setShowReviews] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewSort, setReviewSort] = useState("newest");
+  const [reviewPage, setReviewPage] = useState(0);
 
   const downloadUrl = getDirectDownloadUrl(app.apkUrl);
   const downloadCount = downloadCounts[app.id] || 0;
-  const appRating = ratings[app.id] || app.rating;
+  const appRating = reviewStats[app.id]?.average || 0;
+  const ratingCount = reviewStats[app.id]?.total || 0;
+  const myReview = userReviews[app.id] || null;
+  const reviews = appReviews[app.id] || [];
 
   // Handle download
   const handleDownload = () => {
@@ -134,14 +151,15 @@ const AppCard = ({ app }) => {
 
         {/* Rating & Downloads */}
         <div className="app-meta">
-          <StarRating
-            rating={appRating}
-            totalRatings={app.totalRatings}
-            onRate={(val) => {
-              setRating(app.id, val);
-              showToast("Rating saved");
-            }}
-          />
+          <div className="app-rating-summary">
+            {ratingCount > 0 ? <StarRating rating={appRating} totalRatings={ratingCount} readonly /> : <span className="no-ratings-yet">No ratings yet</span>}
+            <button className="review-text-btn" onClick={async () => { const next = !showReviews; setShowReviews(next); if (next) { setReviewPage(0); const result = await fetchAppReviews(app.id, 0, false, reviewSort); if (result.error) showToast("Shared reviews are not configured yet. Apply the Supabase migration."); } }}>
+              {showReviews ? "Hide reviews" : `Reviews (${ratingCount})`}
+            </button>
+            <button className="review-text-btn review-write-btn" onClick={() => { if (!user) { signInWithGoogle(); return; } setReviewRating(myReview?.rating || (ratingCount ? Math.round(appRating) : 5)); setReviewText(myReview?.review || ""); setShowReviewModal(true); }}>
+              {myReview ? "Edit your review" : "Rate this app"}
+            </button>
+          </div>
           <span className="download-count">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -152,6 +170,34 @@ const AppCard = ({ app }) => {
           </span>
           <span className="app-size">{app.size}</span>
         </div>
+
+        {showReviews && (
+          <div className="app-reviews-panel">
+            <div className="reviews-panel-heading"><strong>Community reviews</strong><button onClick={() => { if (!user) { signInWithGoogle(); return; } setReviewRating(myReview?.rating || 5); setReviewText(myReview?.review || ""); setShowReviewModal(true); }}>{myReview ? "Edit yours" : "Write a review"}</button></div>
+            {ratingCount > 0 && (
+              <div className="review-distribution">
+                <div className="review-average"><strong>{appRating.toFixed(1)}</strong><span>out of 5</span></div>
+                <div className="review-bars">{[5, 4, 3, 2, 1].map((star) => {
+                  const amount = reviewStats[app.id]?.distribution?.[star - 1] || 0;
+                  const width = ratingCount ? (amount / ratingCount) * 100 : 0;
+                  return <div className="review-bar-row" key={star}><span>{star}★</span><div><i style={{ width: `${width}%` }} /></div><small>{amount}</small></div>;
+                })}</div>
+              </div>
+            )}
+            <div className="reviews-sort-row"><span>{reviewPageInfo[app.id]?.count ?? ratingCount} community ratings</span><select value={reviewSort} onChange={async (event) => { const nextSort = event.target.value; setReviewSort(nextSort); setReviewPage(0); const result = await fetchAppReviews(app.id, 0, false, nextSort); if (result.error) showToast("Unable to load community reviews"); }} aria-label="Sort reviews"><option value="newest">Newest</option><option value="highest">Highest rated</option><option value="lowest">Lowest rated</option></select></div>
+            {reviewLoading[app.id] ? <p className="reviews-empty">Loading reviews…</p> : reviews.length ? reviews.map((item) => (
+              <article className="community-review" key={item.id}>
+                <div className="community-review-top"><strong>{item.display_name || "Hyesent member"}</strong><span>{formatDate(item.updated_at || item.created_at)}</span></div>
+                <div className="community-review-stars">{"★".repeat(item.rating)}<span>{"☆".repeat(5 - item.rating)}</span></div>
+                {item.review && <p>{item.review}</p>}
+                <div className="community-review-actions">
+                  {user?.id === item.user_id ? <><button onClick={() => { setReviewRating(item.rating); setReviewText(item.review || ""); setShowReviewModal(true); }}>Edit</button><button onClick={async () => { const result = await deleteAppReview(app.id); if (result.error) showToast(result.error.message); else showToast("Review deleted"); }}>Delete</button></> : <button onClick={async () => { if (!user) { signInWithGoogle(); return; } const result = await reportAppReview(item.id); showToast(result.error ? (result.error.code === "23505" ? "You already reported this review" : result.error.message) : "Review reported for moderation"); }}>Report</button>}
+                </div>
+              </article>
+            )) : <p className="reviews-empty">No written reviews yet. Be the first to share your experience.</p>}
+            {reviewPageInfo[app.id]?.hasMore && <button className="reviews-load-more" disabled={reviewLoading[app.id]} onClick={async () => { const nextPage = reviewPage + 1; setReviewPage(nextPage); const result = await fetchAppReviews(app.id, nextPage, true, reviewSort); if (result.error) showToast("Unable to load more reviews"); }}>Load more reviews</button>}
+          </div>
+        )}
 
         {/* Description */}
         <p className="app-description">{app.shortDescription}</p>
@@ -344,6 +390,27 @@ const AppCard = ({ app }) => {
       {lightboxImg && (
         <div className="lightbox" onClick={() => setLightboxImg(null)}>
           <img src={lightboxImg} alt="Screenshot" />
+        </div>
+      )}
+
+      {/* Shared review editor */}
+      {showReviewModal && (
+        <div className="modal-overlay" onClick={() => !reviewSaving && setShowReviewModal(false)}>
+          <div className="modal review-modal" onClick={(event) => event.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowReviewModal(false)} aria-label="Close review editor">×</button>
+            <span className="eyebrow">COMMUNITY FEEDBACK</span>
+            <h3>{myReview ? "Update your review" : `Rate ${app.name}`}</h3>
+            <p className="review-modal-hint">Your rating and review are shared with other HyeSpace visitors.</p>
+            <div className="review-rating-picker" role="group" aria-label="Choose a rating">
+              {[1, 2, 3, 4, 5].map((value) => <button key={value} className={value <= reviewRating ? "selected" : ""} onClick={() => setReviewRating(value)} aria-label={`${value} star${value > 1 ? "s" : ""}`}>★</button>)}
+            </div>
+            <label className="review-input-label">Your review <span>Optional · up to 2,000 characters</span>
+              <textarea value={reviewText} onChange={(event) => setReviewText(event.target.value.slice(0, 2000))} maxLength={2000} placeholder={`What do you think about ${app.name}?`} rows={5} />
+            </label>
+            <div className="review-modal-footer"><span>{reviewText.length}/2000</span><button className="btn btn-primary" disabled={reviewSaving} onClick={async () => { setReviewSaving(true); const result = await submitAppReview(app.id, reviewRating, reviewText); setReviewSaving(false); if (result.error) { showToast(result.error.message); return; } setShowReviewModal(false); setShowReviews(true); showToast("Your review has been saved"); }}>
+              {reviewSaving ? "Saving…" : "Publish review"}
+            </button></div>
+          </div>
         </div>
       )}
 

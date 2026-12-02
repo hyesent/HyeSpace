@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { developer } from "../data/apps";
+
+const liveProjects = [
+  { name: "HyeLearner Foundation", mark: "HF", category: "Education", description: "A learning platform built around structured lessons, practice and tools that help learners develop strong foundations.", url: "https://hyelearner-foundation.vercel.app", doc: "hyelearner", status: "Live product" },
+  { name: "Craxxus", mark: "CX", category: "Local AI · Developer tools", description: "A locally run development agent equipped with tools, task-specific workflows and memory retrieval to support practical developer work.", doc: "craxxus", status: "Live project" },
+  { name: "Hye Arcade", mark: "HA", category: "Gaming", description: "A gaming platform with a collection of playable experiences and connected play features, built with an emphasis on efficient architecture.", doc: "hyearcade", status: "Live product" },
+  { name: "DevsLibrary", mark: "DL", category: "Developer education", description: "A programming learning library combining in-depth books, practical practice and a focus on building the mental models needed for real development.", doc: "devslibrary", status: "Live project" },
+  { name: "Hyecode", mark: "HC", category: "Developer tools", description: "A coding and development environment designed to make practical programming tools accessible.", url: "https://hyecode.vercel.app", doc: "hyecode", status: "Live product" },
+  { name: "HYE Terminal", mark: "HT", category: "Developer tools", description: "A mobile-oriented terminal environment built as part of the wider Hyesent developer-tool ecosystem.", url: "https://hye-terminal.vercel.app", doc: "hye-terminal", status: "Live project" },
+  { name: "Zephye", mark: "Z", category: "Weather & environment", description: "Weather and environmental intelligence designed to make changing conditions easier to understand and act on.", url: "https://zephye.vercel.app", doc: "zephye", status: "Live product" },
+  { name: "Discypln", mark: "D", category: "Productivity", description: "An independent Hyesent product. More details about its purpose and feature set will be added here.", url: "https://discypln.vercel.app", doc: "discypln", status: "Live product" },
+  { name: "Hyescriptures", mark: "HS", category: "Scripture & community", description: "A Bible-focused digital experience bringing together reading, study, devotion, media and community features.", url: "https://hye-scriptures.vercel.app", doc: "hyescriptures", status: "Live product" },
+  { name: "Hyezen", mark: "HZ", category: "Digital product", description: "An independent Hyesent product. Its detailed description can be added once its positioning is defined for the public portfolio.", url: "https://hyezen.vercel.app", doc: "hyezen", status: "Live product" },
+];
+
+const inDevelopment = [
+  { mark: "HC", name: "HyeLearner Campus", category: "Campus platform", description: "The architecture and planning are complete. Implementation is the next stage.", status: "Ready to begin" },
+  { mark: "CT", name: "Cultiva", category: "Agriculture · Digital twin", description: "A farm-twin concept exploring digital representations and management of agricultural operations.", status: "Architecture / planning" },
+  { mark: "FV", name: "HyeFvs", category: "Media technology", description: "A planned toolkit for consent-based face and voice transformation.", status: "Architecture / planning" },
+  { mark: "FX", name: "Frexpress (working name)", category: "Social platform", description: "A social application currently being developed, with its own approach to feeds, conversations and interaction.", status: "In development" },
+  { mark: "SP", name: "Sprag", category: "Information discovery", description: "A planned product focused on fetching and working with advertising content from social platforms.", status: "Architecture / planning" },
+];
+
+const NetworkCanvas = () => {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let width = 0, height = 0, raf = 0;
+    let nodes = [];
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width; height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
+      nodes = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: Math.random() * 1.4 + .5 }));
+      draw();
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j]; const dx = a.x - b.x; const dy = a.y - b.y; const d = Math.hypot(dx, dy);
+          if (d < 125) { ctx.strokeStyle = `rgba(107, 177, 255, ${(1 - d / 125) * .22})`; ctx.lineWidth = .65; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        }
+        ctx.fillStyle = "rgba(113, 214, 238, .68)"; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+        if (!reduced) { a.x += a.vx; a.y += a.vy; if (a.x < -10 || a.x > width + 10) a.vx *= -1; if (a.y < -10 || a.y > height + 10) a.vy *= -1; }
+      }
+    };
+    const tick = () => { draw(); raf = requestAnimationFrame(tick); };
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+    if (!reduced) raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
+  }, []);
+  return <canvas className="dev-network-canvas" ref={canvasRef} aria-hidden="true" />;
+};
+
+const ProjectCard = ({ project }) => (
+  <article className="dev-project-card">
+    <div className="dev-project-top"><span className="dev-project-mark">{project.mark}</span><span className="dev-project-status">{project.status}</span></div>
+    <span className="dev-project-category">{project.category}</span>
+    <h3>{project.name}</h3>
+    <p>{project.description}</p>
+    <div className="dev-project-links">
+      {project.url && <a href={project.url} target="_blank" rel="noreferrer">Explore project ↗</a>}
+      <Link to={`/documentation?doc=${project.doc}`}>Read dossier ↗</Link>
+    </div>
+  </article>
+);
+
+const MeetTheDevsPage = () => {
+  const [introVisible, setIntroVisible] = useState(true);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setIntroVisible(false), 5000);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  return (
+  <div className="meet-devs-page">
+    {introVisible && <div className="devs-intro-screen" aria-hidden="true">
+      <NetworkCanvas />
+    </div>}
+    <section className="devs-hero">
+      <NetworkCanvas />
+      <div className="devs-hero-inner">
+        <div className="devs-avatar">MH</div>
+        <h1>Michael Hyacinth</h1>
+        <a className="devs-domain" href={developer.socials.website} target="_blank" rel="noreferrer">hyesent.dev ↗</a>
+        <p className="devs-roleline">System Architect · Agentic AI Engineer · Product Engineer · Indie Game Developer · Solo Founder</p>
+        <p className="devs-hero-description">I identify problems, imagine different ways to solve them, and build products from the ground up — with a focus on originality, efficiency and making useful technology accessible.</p>
+        <div className="devs-hero-actions"><a href="#portfolio" className="btn btn-primary">Explore the portfolio</a><Link to="/documentation" className="btn btn-outline">Browse documentation</Link></div>
+      </div>
+      <div className="devs-scroll-hint">SCROLL TO EXPLORE <span>↓</span></div>
+    </section>
+
+    <section className="devs-section devs-story-section">
+      <div className="devs-section-label">THE PERSON BEHIND THE WORK</div>
+      <div className="devs-story-grid"><h2>Curiosity came first.<br /><em>Building came next.</em></h2><div className="devs-copy">
+        <p>My interest in technology began years before I had the opportunity to work with it. As a child, I was fascinated by how things worked — from Bluetooth and touchscreens to video games and the systems behind everyday technology. I wanted to become a game developer long before I had ever touched a laptop.</p>
+        <p>I explored different interests as I grew older, including cybersecurity, but software development eventually became the place where my curiosity and creativity came together. I started learning HTML and CSS through books and whatever access to technology I could find.</p>
+        <p>When I finally got my first laptop in February 2026, I already had years of questions and ideas waiting to be explored. I began building immediately. I learned React by making things, moved into TypeScript and Vite, explored game development and developer tools, then expanded into mobile engineering with Kotlin and Java and backend development with Python.</p>
+        <p>I wasn't trying to collect languages; I wanted a focused set of technologies that would let me understand and build across the major layers of a system. That path also led me into AI. I began developing Craxxus, a local agent with tools, task-specific workflows and memory retrieval, exploring how locally hosted systems could give developers more capable assistance.</p>
+        <p>My early pace was intense. There were periods when I spent several days coding with almost no sleep, sometimes getting only a couple of hours before returning to work. I put enormous effort into bringing my ideas to life, and learned that building sustainably matters just as much as building ambitiously.</p>
+        <p>Today, I remain driven by the same curiosity that started this journey: the belief that technology still has enormous room for discovery, and that there are many meaningful problems left to solve.</p>
+      </div></div>
+    </section>
+
+    <section className="devs-section devs-portfolio-section" id="portfolio">
+      <div className="devs-section-label">PRODUCTS & ENGINEERING</div>
+      <div className="devs-section-heading"><h2>A portfolio of <em>independent ideas.</em></h2><p>A growing collection of products built to solve different problems, serve different audiences and explore different possibilities.</p></div>
+      <div className="devs-subheading"><span>LIVE PRODUCTS</span><small>Available projects · {liveProjects.length}</small></div>
+      <div className="dev-project-grid">{liveProjects.map((project) => <ProjectCard key={project.name} project={project} />)}</div>
+      <div className="devs-subheading devs-development-heading"><span>IN DEVELOPMENT & ARCHITECTURE</span><small>Future builds · {inDevelopment.length}</small></div>
+      <div className="dev-project-grid dev-project-grid-development">{inDevelopment.map((project) => <article className="dev-project-card dev-project-card-muted" key={project.name}><div className="dev-project-top"><span className="dev-project-mark">{project.mark}</span><span className="dev-project-status">{project.status}</span></div><span className="dev-project-category">{project.category}</span><h3>{project.name}</h3><p>{project.description}</p></article>)}</div>
+      <p className="devs-portfolio-footnote">The portfolio includes live products as well as projects at different stages of development. Status labels are included to make that distinction clear. A portfolio project is not necessarily a downloadable HyeSpace store app.</p>
+    </section>
+
+    <section className="devs-section devs-method-section"><div className="devs-section-label">HOW I BUILD</div><div className="devs-story-grid"><h2>Different thinking.<br /><em>Efficient engineering.</em></h2><div className="devs-copy"><p>I believe good engineering is not simply about making something work. It is about discovering better ways to make it work. I challenge conventional approaches, explore different architectures and design systems around the actual needs of their users.</p><p>I focus on efficiency without reducing quality, and I want to understand the systems I build from top to bottom — from the overall architecture to the underlying implementation.</p><p>That philosophy takes different forms across my work. Hye Arcade uses a text-based approach to support complex game experiences efficiently. My developer tools keep essential capabilities accessible, with assistance and AI support available without making the entire experience dependent on a subscription. DevsLibrary goes beyond teaching syntax: it combines learning and practice to help people develop the mental models needed to become capable builders.</p><p>I also think as a business owner. Products have real operating costs, and a sustainable company needs a way to cover them. When subscriptions are necessary, I prefer pricing that is as accessible as possible while still supporting continued operation and development.</p></div></div></section>
+
+    <section className="devs-section devs-company-section"><div className="devs-section-label">THE COMPANY BEHIND THE PRODUCTS</div><div className="devs-section-heading"><h2>Hyesent: products, engineering <em>and research.</em></h2><p>Hyesent is an independent technology company that I founded and build as a solo founder. It is intended to own and develop multiple independent products, each with its own purpose, audience and identity.</p><p>Hyesent is built around three equally important pillars: creating products that solve real problems; engineering original systems, architectures and technology; and researching possibilities that push beyond today's technological boundaries.</p><p>The ambition is to build useful products that people can rely on while also investigating what technology could become next. I want innovation to be accessible beyond wealthy individuals and organizations, not reserved for people who can afford the most expensive tools.</p></div><div className="devs-pillars"><article><span>01</span><h3>Products</h3><p>Independent products with clear purposes and real users.</p></article><article><span>02</span><h3>Engineering</h3><p>Original architectures and systems built with technical depth.</p></article><article><span>03</span><h3>Research</h3><p>Exploring emerging possibilities and unanswered technological questions.</p></article></div></section>
+
+    <section className="devs-section devs-research-section"><div className="devs-section-label">LOOKING FURTHER AHEAD</div><div className="devs-story-grid"><h2>Exploring what comes <em>after today's interfaces.</em></h2><div className="devs-copy"><p>One of my long-term interests is the future of artificial intelligence and human-computer interaction. I am particularly interested in whether brain-computer interfaces could eventually allow people to communicate with highly personalized AI assistants through brain signals.</p><p>I imagine possible applications in accessibility and emergency communication, including circumstances where someone cannot use speech or conventional physical input. This is an early research ambition, not a developed capability. It would require substantial scientific work and careful attention to safety, privacy, consent and ethical use.</p><p>More broadly, I want to help solve problems that technology can meaningfully address and make the resulting tools useful and accessible to as many people as possible.</p></div></div></section>
+
+    <section className="devs-motto-section"><span>A SIMPLE BELIEF</span><h2>Just love what you do.</h2></section>
+    <section className="devs-dossier-cta"><div><span className="devs-section-label">THE ENGINEERING GOES DEEPER</span><h2>Explore the work behind the products.</h2><p>Read the project documentation for a closer look at technical decisions, architecture, product direction and the systems being built across Hyesent.</p><div className="devs-dossier-tags"><span>Project reports</span><span>Technical architecture</span><span>Product portfolio</span><span>Research direction</span></div></div><Link to="/documentation" className="btn btn-primary">Explore documentation ↗</Link></section>
+
+    <section className="devs-contact-section"><p>CONTACT & PROFILES</p><div className="devs-contact-links"><a href={developer.socials.github} target="_blank" rel="noreferrer">GitHub ↗</a><a href={`mailto:${developer.socials.email}`}>Email ↗</a><a href={developer.socials.website} target="_blank" rel="noreferrer">hyesent.dev ↗</a></div></section>
+    <footer className="devs-footer"><span><strong>HYESENT</strong> · An independent digital ecosystem</span><span>Built with intention.</span></footer>
+  </div>
+  );
+};
+
+export default MeetTheDevsPage;

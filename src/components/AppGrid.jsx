@@ -8,7 +8,7 @@ import { StatsBar } from "./UI";
 // ==================== APP GRID ====================
 
 const AppGrid = () => {
-  const { downloadCounts } = useStore();
+  const { downloadCounts, reviewStats } = useStore();
 
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -53,7 +53,7 @@ const AppGrid = () => {
         result.sort((a, b) => new Date(b.lastUpdated) - new Date(a.lastUpdated));
         break;
       case "rating":
-        result.sort((a, b) => b.rating - a.rating);
+        result.sort((a, b) => (reviewStats[b.id]?.average || 0) - (reviewStats[a.id]?.average || 0));
         break;
       case "newest":
       default:
@@ -62,7 +62,7 @@ const AppGrid = () => {
     }
 
     return result;
-  }, [activeCategory, debouncedSearch, sortBy, downloadCounts]);
+  }, [activeCategory, debouncedSearch, sortBy, downloadCounts, reviewStats]);
 
   // Total downloads across all apps
   const totalDownloads = useMemo(() => {
@@ -70,7 +70,7 @@ const AppGrid = () => {
   }, [downloadCounts]);
 
   return (
-    <section className="apps-section">
+    <section className="apps-section" id="app-catalogue">
       {/* Search and Filters */}
       <div className="filters-bar glass">
         <div className="search-wrapper">

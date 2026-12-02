@@ -3,6 +3,7 @@ import Hero from "../components/Hero";
 import AppGrid from "../components/AppGrid";
 import ComingSoon from "../components/ComingSoon";
 import Footer from "../components/Footer";
+import { apps } from "../data/apps";
 
 // ==================== HOME PAGE ====================
 
@@ -16,7 +17,7 @@ const HomePage = () => {
 
   return (
     <div className="home-page">
-      <Hero totalApps={8} totalDownloads={totalDownloads} />
+      <Hero totalApps={apps.length} totalDownloads={totalDownloads} />
       <AppGrid />
       <ComingSoon />
       <Footer />

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 // ==================== HERO ====================
 
 const Hero = ({ totalApps, totalDownloads }) => {
@@ -13,6 +15,11 @@ const Hero = ({ totalApps, totalDownloads }) => {
           Discover, download, and subscribe to apps from Hyesent.
           One account, all your apps.
         </p>
+
+        <div className="hero-actions">
+          <a className="btn btn-primary" href="#app-catalogue">Discover apps <span aria-hidden="true">↘</span></a>
+          <Link className="btn btn-outline" to="/meet-the-devs">Meet the Devs <span aria-hidden="true">↗</span></Link>
+        </div>
 
         <div className="hero-stats">
           <div className="hero-stat">
