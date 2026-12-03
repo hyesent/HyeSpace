@@ -1,24 +1,21 @@
-import { useStore } from "../context/StoreContext";
-import Hero from "../components/Hero";
+import { useState } from "react";
+import LoadingScreen from "../components/LoadingScreen";
+import WhatsNew from "../components/WhatsNew";
 import AppGrid from "../components/AppGrid";
 import ComingSoon from "../components/ComingSoon";
 import Footer from "../components/Footer";
-import { apps } from "../data/apps";
 
 // ==================== HOME PAGE ====================
 
-const HomePage = () => {
-  const { downloadCounts } = useStore();
-
-  const totalDownloads = Object.values(downloadCounts).reduce(
-    (sum, count) => sum + count,
-    0
-  );
+const HomePage = ({ search = "" }) => {
+  const [showLoader, setShowLoader] = useState(true);
 
   return (
     <div className="home-page">
-      <Hero totalApps={apps.length} totalDownloads={totalDownloads} />
-      <AppGrid />
+      {showLoader && <LoadingScreen onComplete={() => setShowLoader(false)} />}
+
+      <WhatsNew limit={4} />
+      <AppGrid search={search} />
       <ComingSoon />
       <Footer />
     </div>
