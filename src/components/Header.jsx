@@ -10,7 +10,7 @@ const Header = () => {
     toggleTheme,
     user,
     signInWithGoogle,
-    setWishlistOpen,
+    openWishlist,
   } = useStore();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -156,7 +156,7 @@ const Header = () => {
               <button
                 className="header-menu-item"
                 onClick={() => {
-                  setWishlistOpen(true);
+                  openWishlist();
                   setMenuOpen(false);
                 }}
               >
