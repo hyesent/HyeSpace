@@ -2053,7 +2053,7 @@ code {
 .devs-intro-screen .dev-network-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 @keyframes devs-intro-out { to { opacity:0; visibility:hidden; pointer-events:none; } }
 .devs-hero { width:100%; min-height:590px; position:relative; display:flex; align-items:center; justify-content:center; padding:62px 24px 76px; background:radial-gradient(ellipse at 50% 35%,rgba(35,95,145,.34),transparent 62%),linear-gradient(145deg,#07111f,#09182a 58%,#0b1424); color:#f2f7ff; isolation:isolate; overflow:hidden; border-bottom:1px solid rgba(156,183,216,.13); }
-.devs-network-canvas { position:absolute; inset:0; width:100%; height:100%; z-index:0; opacity:.9; pointer-events:none; }
+.dev-network-canvas { position:absolute; inset:0; width:100%; height:100%; z-index:0; opacity:.9; pointer-events:none; }
 .devs-hero::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(3,11,22,.04),rgba(3,11,22,.32)); z-index:1; pointer-events:none; }
 .devs-hero-inner { width:min(880px,100%); text-align:center; position:relative; z-index:2; animation:devs-enter .85s cubic-bezier(.18,.7,.22,1) both; }
 @keyframes devs-enter { from { opacity:0; transform:translateY(22px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
