@@ -83,6 +83,11 @@ export const StoreProvider = ({ children }) => {
   const toggleWishlist = (appId) => setWishlist((prev) => prev.includes(appId) ? prev.filter((id) => id !== appId) : [...prev, appId]);
   const isWishlisted = (appId) => wishlist.includes(appId);
 
+  // Wishlist drawer (NEW)
+  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const openWishlist = () => setIsWishlistOpen(true);
+  const closeWishlist = () => setIsWishlistOpen(false);
+
   // Download counters (local to this browser as before)
   const [downloadCounts, setDownloadCounts] = useState(() => JSON.parse(localStorage.getItem("hyespace-downloads") || "{}"));
   useEffect(() => localStorage.setItem("hyespace-downloads", JSON.stringify(downloadCounts)), [downloadCounts]);
@@ -207,6 +212,7 @@ export const StoreProvider = ({ children }) => {
     user, profile, authLoading, signInWithGoogle, signOut,
     subscriptions, subsLoading, fetchSubscriptions,
     wishlist, toggleWishlist, isWishlisted,
+    isWishlistOpen, openWishlist, closeWishlist, // NEW
     downloadCounts, incrementDownload,
     reviewStats, userReviews, appReviews, reviewLoading, reviewPageInfo,
     refreshReviewStats, fetchAppReviews, submitAppReview, deleteAppReview, reportAppReview,
