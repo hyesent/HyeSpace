@@ -8,6 +8,7 @@ import AccountPage from "./pages/AccountPage";
 import VerifyPage from "./pages/VerifyPage";
 import MeetTheDevsPage from "./pages/MeetTheDevsPage";
 import DocumentationPage from "./pages/DocumentationPage";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const AppShell = () => {
   const { toast } = useStore();
@@ -20,7 +21,14 @@ const AppShell = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/verify" element={<VerifyPage />} />
-          <Route path="/meet-the-devs" element={<MeetTheDevsPage />} />
+          <Route
+            path="/meet-the-devs"
+            element={
+              <ErrorBoundary name="Meet the Devs page">
+                <MeetTheDevsPage />
+              </ErrorBoundary>
+            }
+          />
           <Route path="/documentation" element={<DocumentationPage />} />
         </Routes>
       </main>
@@ -31,11 +39,13 @@ const AppShell = () => {
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <StoreProvider>
-        <AppShell />
-      </StoreProvider>
-    </BrowserRouter>
+    <ErrorBoundary name="HyeSpace application" captureGlobal>
+      <BrowserRouter>
+        <StoreProvider>
+          <AppShell />
+        </StoreProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 };
 
