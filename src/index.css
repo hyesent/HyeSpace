@@ -2279,3 +2279,76 @@ code {
 @media (max-width:900px) { .meet-devs-page { width:calc(100% - 48px); } }
 @media (max-width:680px) { .meet-devs-page { width:calc(100% - 38px); } .devs-hero { min-height:540px; padding:55px 14px 66px; } .devs-section, .devs-portfolio-section, .devs-company-section { width:100%; padding-inline:0; } .devs-story-grid { grid-template-columns:minmax(0,1fr); } .dev-project-grid { grid-template-columns:minmax(0,1fr); } }
 @media (prefers-reduced-motion:reduce) { .dev-network-canvas { animation:none!important; } }
+
+/* ==================== MEET THE DEVS CONTACT DOCK ==================== */
+.devs-contact-section {
+  padding: 15px 24px 76px;
+  text-align: center;
+}
+
+.devs-contact-label {
+  margin: 0 0 19px;
+  color: #8fa2b9;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+
+.devs-contact-dock {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid rgba(164, 190, 222, .17);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(28, 39, 55, .9), rgba(13, 20, 31, .96));
+  box-shadow: 0 12px 38px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .055), 0 0 0 5px rgba(132, 174, 224, .025);
+}
+
+.devs-contact-icon {
+  width: 47px;
+  height: 47px;
+  flex: 0 0 47px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(169, 194, 224, .13);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .018));
+  color: #e8f0fa;
+  transition: transform .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.devs-contact-icon:hover {
+  transform: translateY(-3px);
+  border-color: rgba(153, 198, 249, .42);
+  background: rgba(112, 164, 224, .16);
+  box-shadow: 0 7px 18px rgba(45, 104, 169, .16);
+}
+
+.devs-contact-icon svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+
+.devs-contact-icon.gmail svg {
+  width: 23px;
+  height: 19px;
+}
+
+.devs-contact-icon:focus-visible {
+  outline: 2px solid #9bc8fa;
+  outline-offset: 4px;
+}
+
+@media (max-width: 420px) {
+  .devs-contact-section { padding-bottom: 61px; }
+  .devs-contact-dock { gap: 7px; padding: 8px 9px; }
+  .devs-contact-icon { width: 43px; height: 43px; flex-basis: 43px; }
+  }
