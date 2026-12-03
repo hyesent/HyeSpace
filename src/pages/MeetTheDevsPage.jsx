@@ -113,40 +113,66 @@ const NetworkCanvas = ({ forceMotion = false }) => {
       }
     };
 
-    const resize = () => {
+    let resizeRaf = 0;
+    const resizeNow = () => {
       if (disposed || failed) return;
       try {
-        const rect = canvas.getBoundingClientRect();
-        width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
-        height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
+        const rect = canvas.parentElement?.getBoundingClientRect() || canvas.getBoundingClientRect();
+        const nextWidth = Math.max(1, rect.width || window.innerWidth);
+        const nextHeight = Math.max(1, rect.height || window.innerHeight);
         const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-        canvas.width = Math.max(1, Math.floor(width * dpr));
-        canvas.height = Math.max(1, Math.floor(height * dpr));
+        const pixelWidth = Math.max(1, Math.round(nextWidth * dpr));
+        const pixelHeight = Math.max(1, Math.round(nextHeight * dpr));
+
+        const changed = nextWidth !== width || nextHeight !== height ||
+          canvas.width !== pixelWidth || canvas.height !== pixelHeight;
+        width = nextWidth;
+        height = nextHeight;
+
+        // Assign intrinsic canvas dimensions only when the backing store really changes.
+        // This avoids needless layout/paint work during mobile viewport changes.
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        // Scale particle count by visible canvas area so the entrance still
-        // feels like a connected network on narrow phone screens.
-        const areaBasedCount = Math.floor((width * height) / 4300);
-        const count = Math.max(62, Math.min(158, areaBasedCount));
-        nodes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.25,
-          vy: (Math.random() - 0.5) * 0.25,
-          r: Math.random() * 1.55 + 0.65,
-        }));
+
+        if (changed || nodes.length === 0) {
+          const areaBasedCount = Math.floor((width * height) / 4300);
+          const count = Math.max(62, Math.min(158, areaBasedCount));
+          if (nodes.length) {
+            nodes.forEach(node => {
+              node.x = Math.min(width, Math.max(0, node.x));
+              node.y = Math.min(height, Math.max(0, node.y));
+            });
+          } else {
+            nodes = Array.from({ length: count }, () => ({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              vx: (Math.random() - 0.5) * 0.25,
+              vy: (Math.random() - 0.5) * 0.25,
+              r: Math.random() * 1.55 + 0.65,
+            }));
+          }
+        }
         draw();
       } catch (error) {
         stopAfterCanvasError(error);
       }
     };
+    const scheduleResize = () => {
+      if (disposed || failed || resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resizeNow();
+      });
+    };
 
     try {
-      resize();
-      if (typeof window.ResizeObserver === "function") {
-        observer = new window.ResizeObserver(resize);
-        observer.observe(canvas);
-      } else {
-        window.addEventListener("resize", resize, { passive: true });
+      resizeNow();
+      // Use the viewport resize event instead of observing the canvas itself.
+      // Canvas backing-store updates therefore cannot trigger an observer loop.
+      window.addEventListener("resize", scheduleResize, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", scheduleResize, { passive: true });
       }
       if (!reducedMotion) raf = window.requestAnimationFrame(tick);
     } catch (error) {
@@ -157,8 +183,10 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       observer?.disconnect();
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", scheduleResize);
+      window.visualViewport?.removeEventListener("resize", scheduleResize);
     };
   }, [forceMotion]);
 
