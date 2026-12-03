@@ -72,20 +72,152 @@ const AppGrid = ({ search = "" }) => {
 
   return (
     <section className="apps-section" id="app-catalogue">
+      <style>{`
+        /* ==================== APP GRID — SCOPED STYLES ==================== */
+
+        .apps-section {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 24px 40px;
+        }
+
+        .sort-and-cat-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+
+        .sort-pills-scroll {
+          flex: 1;
+          min-width: 0;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+          -webkit-overflow-scrolling: touch;
+          mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+          -webkit-mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+        }
+
+        .sort-pills-scroll::-webkit-scrollbar {
+          display: none;
+        }
+
+        .sort-pills {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 6px;
+          width: max-content;
+          padding-right: 8px;
+        }
+
+        .sort-pills .pill {
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+
+        .category-dropdown {
+          position: relative;
+          flex-shrink: 0;
+        }
+
+        .pill-dropdown {
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .category-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 8px);
+          right: 0;
+          min-width: 180px;
+          border-radius: 14px;
+          padding: 6px;
+          z-index: 60;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+          background: var(--surface);
+          backdrop-filter: blur(20px) saturate(180%);
+          -webkit-backdrop-filter: blur(20px) saturate(180%);
+          border: 1px solid var(--glass-border);
+        }
+
+        .category-dropdown-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 9px 12px;
+          border-radius: 8px;
+          border: 0;
+          background: transparent;
+          color: var(--text-primary);
+          font-family: inherit;
+          font-size: 0.85rem;
+          font-weight: 500;
+          text-align: left;
+          cursor: pointer;
+          transition: background 0.2s ease;
+        }
+
+        .category-dropdown-item:hover,
+        .category-dropdown-item.active {
+          background: var(--accent-light);
+          color: var(--accent);
+        }
+
+        .apps-grid-compact {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+          gap: 20px;
+        }
+
+        .empty-state {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 60px 20px;
+          text-align: center;
+          color: var(--text-tertiary);
+          gap: 10px;
+        }
+
+        .empty-state h3 {
+          font-size: 1rem;
+          color: var(--text-secondary);
+        }
+
+        .empty-state p {
+          font-size: 0.85rem;
+          max-width: 280px;
+        }
+
+        @media (max-width: 768px) {
+          .apps-grid-compact {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
       {/* Sort pills + category dropdown */}
       <div className="sort-and-cat-row">
-        <div className="sort-pills" role="tablist" aria-label="Sort apps">
-          {SORT_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              className={`pill ${sortBy === opt.id ? "active" : ""}`}
-              onClick={() => setSortBy(opt.id)}
-              role="tab"
-              aria-selected={sortBy === opt.id}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="sort-pills-scroll">
+          <div className="sort-pills" role="tablist" aria-label="Sort apps">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                className={`pill ${sortBy === opt.id ? "active" : ""}`}
+                onClick={() => setSortBy(opt.id)}
+                role="tab"
+                aria-selected={sortBy === opt.id}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="category-dropdown" ref={catRef}>
@@ -102,7 +234,7 @@ const AppGrid = ({ search = "" }) => {
           </button>
 
           {catOpen && (
-            <div className="category-dropdown-menu glass" role="listbox">
+            <div className="category-dropdown-menu" role="listbox">
               {categories.map((cat) => (
                 <button
                   key={cat}
