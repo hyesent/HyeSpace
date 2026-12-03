@@ -274,7 +274,23 @@ const MeetTheDevsPageContent = () => {
     <section className="devs-motto-section"><span>A SIMPLE BELIEF</span><h2>Just love what you do.</h2></section>
     <section className="devs-dossier-cta"><div><span className="devs-section-label">THE ENGINEERING GOES DEEPER</span><h2>Explore the work behind the products.</h2><p>Read the project documentation for a closer look at technical decisions, architecture, product direction and the systems being built across Hyesent.</p><div className="devs-dossier-tags"><span>Project reports</span><span>Technical architecture</span><span>Product portfolio</span><span>Research direction</span></div></div><Link to="/documentation" className="btn btn-primary">Explore documentation ↗</Link></section>
 
-    <section className="devs-contact-section"><p>CONTACT & PROFILES</p><div className="devs-contact-links"><a href={developer.socials.github} target="_blank" rel="noreferrer">GitHub ↗</a><a href={`mailto:${developer.socials.email}`}>Email ↗</a><a href={developer.socials.website} target="_blank" rel="noreferrer">hyesent.dev ↗</a></div></section>
+    <section className="devs-contact-section" aria-label="Contact and social profiles">
+  <p className="devs-contact-label">CONTACT & PROFILES</p>
+  <nav className="devs-contact-dock" aria-label="Social and contact links">
+    <a className="devs-contact-icon" href="#" aria-label="WhatsApp" title="WhatsApp">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L3 20l1.1-4.9A8.2 8.2 0 1 1 20.2 11.8Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M8.2 7.8c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4 0 .6.5.9 1.3 1.6 2.2 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .4-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.9-3.8-2.1-1.1-1-2-2.4-2.2-3.5-.2-.9.1-1.8.5-2.6Z" fill="currentColor"/></svg>
+    </a>
+    <a className="devs-contact-icon" href="#" aria-label="GitHub" title="GitHub">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.02c-3.1.68-3.76-1.31-3.76-1.31-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.06 1.15a10.6 10.6 0 0 1 5.57 0c2.12-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3.01 0 4.27-2.6 5.21-5.08 5.48.4.35.75 1.02.75 2.06V22c0 .29.2.63.76.52A11.1 11.1 0 0 0 12 .9Z"/></svg>
+    </a>
+    <a className="devs-contact-icon" href="#" aria-label="X" title="X">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.35L5.62 22H2.5l7.25-8.29L1.8 2h6.4l4.43 6.7L18.9 2Zm-1.1 18h1.73L7.27 3.9H5.42L17.8 20Z"/></svg>
+    </a>
+    <a className="devs-contact-icon gmail" href="#" aria-label="Gmail" title="Gmail">
+      <svg viewBox="0 0 24 20" fill="none" aria-hidden="true"><path d="M2.2 17.7V3.1c0-1.1 1.3-1.7 2.2-1l7.6 5.8 7.6-5.8c.9-.7 2.2-.1 2.2 1v14.6h-4V6.1L12 10.5 6.2 6.1v11.6h-4Z" fill="#4285F4"/><path d="M2.2 3.1c0-1.1 1.3-1.7 2.2-1l1.8 1.4v14.2h-4V3.1Z" fill="#34A853"/><path d="m18 3.5 1.6-1.2c.9-.7 2.2-.1 2.2 1v14.4h-4V3.5Z" fill="#EA4335"/><path d="m4.4 2.1 7.6 5.8 7.6-5.8c.9-.7 2.2-.1 2.2 1v.5L12 10.5 2.2 3.6v-.5c0-1.1 1.3-1.7 2.2-1Z" fill="#C5221F"/></svg>
+    </a>
+  </nav>
+</section>
     <footer className="devs-footer"><span><strong>HYESENT</strong> · An independent digital ecosystem</span><span>Built with intention.</span></footer>
   </div>
   );
