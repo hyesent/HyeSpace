@@ -1,0 +1,56 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#101d2c"/>
+      <stop offset="1" stop-color="#08121e"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dce8ed"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#00bce9"/>
+      <stop offset="1" stop-color="#4ceaff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="96" height="96" fill="url(#bg)"/>
+
+  <!-- Books -->
+  <g fill="url(#paper)" stroke="#7893a3" stroke-width=".85">
+    <path d="M26 29.2H77.8V39.5H26Z"/>
+    <path d="M18.2 39.9H84.4V49.9H18.2Z"/>
+    <path d="M11.1 51.2H85.1V61.9H11.1Z"/>
+    <path d="M17.1 63.4H85.1V72.9H17.1Z"/>
+  </g>
+
+  <!-- Book details -->
+  <g stroke="#a9bdc7" stroke-width=".7" fill="none">
+    <path d="M26 34H34M26 37.3H77.8"/>
+    <path d="M23.6 44.6H30.1M18.2 47.7H84.4"/>
+    <path d="M16.7 56.1H24.2M11 59.5H85"/>
+    <path d="M18 70.5H84.4"/>
+  </g>
+
+  <!-- Coding brackets -->
+  <g fill="none" stroke="#101820" stroke-width="1.75"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36.2 34.1L31.2 39.2L31.2 43.5L36.1 49.6"/>
+    <path d="M60.1 34.1L65.1 39.2L65.1 43.5L60.2 49.6"/>
+  </g>
+
+  <!-- Diagonal slash -->
+  <path d="M22.1 75.7L81.5 22.1"
+        stroke="#06131d" stroke-width="4.8"
+        stroke-linecap="round" fill="none"/>
+
+  <path d="M22.1 75.7L81.5 22.1"
+        stroke="url(#cyan)" stroke-width="3.15"
+        stroke-linecap="round" fill="none"/>
+
+  <path d="M23.1 74.8L80.5 23.1"
+        stroke="#9af5ff" stroke-width=".55"
+        stroke-linecap="round" fill="none" opacity=".75"/>
+</svg>
+        
