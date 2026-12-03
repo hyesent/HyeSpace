@@ -23,45 +23,116 @@ const inDevelopment = [
   { mark: "SP", name: "Sprag", category: "Information discovery", description: "A planned product focused on fetching and working with advertising content from social platforms.", status: "Architecture / planning" },
 ];
 
-const NetworkCanvas = () => {
+const NetworkCanvas = ({ forceMotion = false }) => {
   const canvasRef = useRef(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
-    const ctx = canvas.getContext("2d");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let width = 0, height = 0, raf = 0;
+
+    // Canvas is a progressive visual enhancement: a graphics failure must never
+    // prevent the portfolio itself from rendering.
+    let ctx;
+    try {
+      ctx = canvas.getContext("2d");
+    } catch {
+      return undefined;
+    }
+    if (!ctx) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let raf = 0;
+    let disposed = false;
+    let observer = null;
     let nodes = [];
+    const reducedMotion = !forceMotion && Boolean(
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    );
+
+    const draw = () => {
+      if (disposed || !ctx) return;
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance < 125) {
+            ctx.strokeStyle = `rgba(107, 177, 255, ${(1 - distance / 125) * 0.22})`;
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = "rgba(113, 214, 238, .68)";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const tick = () => {
+      if (disposed) return;
+      if (!reducedMotion) {
+        for (const node of nodes) {
+          node.x += node.vx;
+          node.y += node.vy;
+          if (node.x < -10 || node.x > width + 10) node.vx *= -1;
+          if (node.y < -10 || node.y > height + 10) node.vy *= -1;
+        }
+      }
+      draw();
+      if (!reducedMotion) raf = window.requestAnimationFrame(tick);
+    };
+
     const resize = () => {
+      if (disposed) return;
       const rect = canvas.getBoundingClientRect();
-      width = rect.width; height = rect.height;
+      width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
+      height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
-      nodes = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: Math.random() * 1.4 + .5 }));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: (Math.random() - 0.5) * 0.22,
+        r: Math.random() * 1.4 + 0.5,
+      }));
       draw();
     };
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j]; const dx = a.x - b.x; const dy = a.y - b.y; const d = Math.hypot(dx, dy);
-          if (d < 125) { ctx.strokeStyle = `rgba(107, 177, 255, ${(1 - d / 125) * .22})`; ctx.lineWidth = .65; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-        }
-        ctx.fillStyle = "rgba(113, 214, 238, .68)"; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
-        if (!reduced) { a.x += a.vx; a.y += a.vy; if (a.x < -10 || a.x > width + 10) a.vx *= -1; if (a.y < -10 || a.y > height + 10) a.vy *= -1; }
+
+    try {
+      resize();
+      if (typeof window.ResizeObserver === "function") {
+        observer = new window.ResizeObserver(resize);
+        observer.observe(canvas);
+      } else {
+        window.addEventListener("resize", resize, { passive: true });
       }
+      if (!reducedMotion) raf = window.requestAnimationFrame(tick);
+    } catch (error) {
+      // Keep the page usable if an older WebView lacks a canvas/observer feature.
+      if (import.meta.env?.DEV) console.warn("Meet the Devs background animation unavailable:", error);
+    }
+
+    return () => {
+      disposed = true;
+      if (raf) window.cancelAnimationFrame(raf);
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
     };
-    const tick = () => { draw(); raf = requestAnimationFrame(tick); };
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    resize();
-    if (!reduced) raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
-  }, []);
+  }, [forceMotion]);
+
   return <canvas className="dev-network-canvas" ref={canvasRef} aria-hidden="true" />;
 };
 
@@ -88,7 +159,7 @@ const MeetTheDevsPage = () => {
   return (
   <div className="meet-devs-page">
     {introVisible && <div className="devs-intro-screen" aria-hidden="true">
-      <NetworkCanvas />
+      <NetworkCanvas forceMotion />
     </div>}
     <section className="devs-hero">
       <NetworkCanvas />
