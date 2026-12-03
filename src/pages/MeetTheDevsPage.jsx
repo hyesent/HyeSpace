@@ -44,10 +44,8 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     let width = 0;
     let height = 0;
     let raf = 0;
-    let resizeRaf = 0;
     let disposed = false;
     let observer = null;
-    let lastDpr = 0;
     let nodes = [];
     let failed = false;
     const reducedMotion = !forceMotion && Boolean(
@@ -58,9 +56,7 @@ const NetworkCanvas = ({ forceMotion = false }) => {
       if (failed || disposed) return;
       failed = true;
       if (raf) window.cancelAnimationFrame(raf);
-      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       raf = 0;
-      resizeRaf = 0;
       observer?.disconnect();
       window.removeEventListener("resize", resize);
       if (canvas) canvas.style.display = "none";
@@ -79,8 +75,9 @@ const NetworkCanvas = ({ forceMotion = false }) => {
           const dx = a.x - b.x;
           const dy = a.y - b.y;
           const distance = Math.hypot(dx, dy);
-          if (distance < 125) {
-            ctx.strokeStyle = `rgba(107, 177, 255, ${(1 - distance / 125) * 0.22})`;
+          const linkDistance = Math.min(170, Math.max(138, width * 0.39));
+          if (distance < linkDistance) {
+            ctx.strokeStyle = `rgba(125, 187, 255, ${(1 - distance / linkDistance) * 0.28})`;
             ctx.lineWidth = 0.65;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -88,9 +85,9 @@ const NetworkCanvas = ({ forceMotion = false }) => {
             ctx.stroke();
           }
         }
-        ctx.fillStyle = "rgba(113, 214, 238, .68)";
+        ctx.fillStyle = "rgba(166, 211, 255, .88)";
         ctx.beginPath();
-        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.arc(a.x, a.y, a.r * 1.08, 0, Math.PI * 2);
         ctx.fill();
       }
       } catch (error) {
@@ -117,56 +114,37 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     };
 
     const resize = () => {
-      if (disposed || failed || resizeRaf) return;
-
-      // ResizeObserver callbacks only schedule work. Canvas attributes are
-      // updated on the next frame, outside the observer delivery cycle.
-      resizeRaf = window.requestAnimationFrame(() => {
-        resizeRaf = 0;
-        if (disposed || failed) return;
-
-        try {
-          const rect = canvas.getBoundingClientRect();
-          const nextWidth = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
-          const nextHeight = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-          const pixelWidth = Math.max(1, Math.floor(nextWidth * dpr));
-          const pixelHeight = Math.max(1, Math.floor(nextHeight * dpr));
-          const dimensionsChanged = nextWidth !== width || nextHeight !== height || dpr !== lastDpr;
-
-          // Avoid assigning canvas dimensions unless the backing store really
-          // needs to change; each assignment clears the drawing context.
-          if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-          if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-          if (!dimensionsChanged) return;
-
-          width = nextWidth;
-          height = nextHeight;
-          lastDpr = dpr;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-          const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
-          nodes = Array.from({ length: count }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            vx: (Math.random() - 0.5) * 0.22,
-            vy: (Math.random() - 0.5) * 0.22,
-            r: Math.random() * 1.4 + 0.5,
-          }));
-          draw();
-        } catch (error) {
-          stopAfterCanvasError(error);
-        }
-      });
+      if (disposed || failed) return;
+      try {
+        const rect = canvas.getBoundingClientRect();
+        width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
+        height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // Scale particle count by visible canvas area so the entrance still
+        // feels like a connected network on narrow phone screens.
+        const areaBasedCount = Math.floor((width * height) / 4300);
+        const count = Math.max(62, Math.min(158, areaBasedCount));
+        nodes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: (Math.random() - 0.5) * 0.25,
+          r: Math.random() * 1.55 + 0.65,
+        }));
+        draw();
+      } catch (error) {
+        stopAfterCanvasError(error);
+      }
     };
 
     try {
       resize();
       if (typeof window.ResizeObserver === "function") {
         observer = new window.ResizeObserver(resize);
-        // Observe the layout container, not the canvas whose backing-store
-        // dimensions are modified by this component.
-        observer.observe(canvas.parentElement || canvas);
+        observer.observe(canvas);
       } else {
         window.addEventListener("resize", resize, { passive: true });
       }
@@ -179,7 +157,6 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);
-      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       observer?.disconnect();
       window.removeEventListener("resize", resize);
     };
@@ -216,14 +193,26 @@ const MeetTheDevsPageContent = () => {
     <section className="devs-hero">
       <NetworkCanvas />
       <div className="devs-hero-inner">
-        <div className="devs-avatar">MH</div>
+        <div
+          className="devs-portrait-ring"
+          style={{
+            width: "clamp(119px, 12vw, 142px)",
+            height: "clamp(119px, 12vw, 142px)",
+            margin: "0 auto 27px",
+            padding: "4px",
+            borderRadius: "50%",
+            background: "linear-gradient(145deg, #aad3ff, rgba(75,125,183,.24) 48%, #aad3ff)",
+            boxShadow: "0 0 0 8px rgba(121,174,232,.035), 0 14px 65px rgba(42,112,188,.19)",
+          }}
+        >
+          <div className="devs-avatar" style={{ width: "100%", height: "100%", borderRadius: "50%" }}>MH</div>
+        </div>
         <h1>Michael Hyacinth</h1>
         <a className="devs-domain" href={developer.socials.website} target="_blank" rel="noreferrer">hyesent.dev ↗</a>
         <p className="devs-roleline">System Architect · Agentic AI Engineer · Product Engineer · Indie Game Developer · Solo Founder</p>
         <p className="devs-hero-description">I identify problems, imagine different ways to solve them, and build products from the ground up — with a focus on originality, efficiency and making useful technology accessible.</p>
         <div className="devs-hero-actions"><a href="#portfolio" className="btn btn-primary">Explore the portfolio</a><Link to="/documentation" className="btn btn-outline">Browse documentation</Link></div>
       </div>
-      <div className="devs-scroll-hint">SCROLL TO EXPLORE <span>↓</span></div>
     </section>
 
     <section className="devs-section devs-story-section">
