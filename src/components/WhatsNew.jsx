@@ -4,6 +4,8 @@ import { apps } from "../data/apps";
 import { formatDate } from "../utils/formatters";
 
 // ==================== WHAT'S NEW (homepage carousel) ====================
+// Text-only feed of the 4 most recent changelog entries across all apps.
+// Changelog images only appear on the App Detail page.
 
 const WhatsNew = ({ limit = 4 }) => {
   const navigate = useNavigate();
@@ -57,32 +59,22 @@ const WhatsNew = ({ limit = 4 }) => {
           return (
             <button
               key={`${app.id}-${entry.version}-${idx}`}
-              className="whats-new-card glass"
+              className="whats-new-card"
               onClick={() => navigate(`/app/${app.id}`)}
             >
-              <div className="whats-new-card-top">
-                <div className="whats-new-app">
-                  {app.icon ? (
-                    <img src={app.icon} alt={app.name} className="whats-new-app-icon" />
-                  ) : (
-                    <div className="whats-new-app-placeholder">{app.name.charAt(0)}</div>
-                  )}
-                  <div className="whats-new-app-meta">
-                    <h3>{app.name}</h3>
-                    <span>{entry.version} · {formatDate(entry.date)}</span>
-                  </div>
+              <div className="whats-new-app">
+                {app.icon ? (
+                  <img src={app.icon} alt={app.name} className="whats-new-app-icon" />
+                ) : (
+                  <div className="whats-new-app-placeholder">{app.name.charAt(0)}</div>
+                )}
+                <div className="whats-new-app-meta">
+                  <h3>{app.name}</h3>
+                  <span>{entry.version} · {formatDate(entry.date)}</span>
                 </div>
               </div>
 
               <p className="whats-new-notes">{entry.notes}</p>
-
-              {entry.images?.length > 0 && (
-                <div className="whats-new-images">
-                  {entry.images.slice(0, 3).map((src, i) => (
-                    <img key={i} src={src} alt="" loading="lazy" />
-                  ))}
-                </div>
-              )}
             </button>
           );
         })}
