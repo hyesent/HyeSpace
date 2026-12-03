@@ -413,7 +413,7 @@ export const apps = [
   {
     id: "hyearcade",
     name: "Hye Arcade",
-    icon: "/assets/icons/hyearcade.png",
+    icon: "/assets/icons/hyeArcade.svg",
     category: "Games",
     tags: ["Board Games", "Cards", "Multiplayer"],
     description:
@@ -455,7 +455,7 @@ export const apps = [
   {
     id: "devslibrary",
     name: "DevsLibrary",
-    icon: "/assets/icons/devslibrary.png",
+    icon: "/assets/icons/devsLibrary.svg",
     category: "Development",
     tags: ["Learning", "Books", "Practice"],
     description:
