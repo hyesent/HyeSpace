@@ -3051,13 +3051,15 @@ code {
 }
 
 .changelog-card-images img {
-  width: 72px;
-  height: 72px;
+  width: 88px;
+  height: 88px;
   border-radius: var(--radius-sm);
-  object-fit: cover;
+  object-fit: contain;          /* was cover */
+  background: var(--bg-secondary);
   cursor: zoom-in;
-  background: var(--skeleton);
-}
+  border: 1px solid var(--border);
+  padding: 4px;
+  }
 
 .explore-devs-btn {
   width: 100%;
