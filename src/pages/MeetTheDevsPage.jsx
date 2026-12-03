@@ -44,8 +44,10 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     let width = 0;
     let height = 0;
     let raf = 0;
+    let resizeRaf = 0;
     let disposed = false;
     let observer = null;
+    let lastDpr = 0;
     let nodes = [];
     let failed = false;
     const reducedMotion = !forceMotion && Boolean(
@@ -56,7 +58,9 @@ const NetworkCanvas = ({ forceMotion = false }) => {
       if (failed || disposed) return;
       failed = true;
       if (raf) window.cancelAnimationFrame(raf);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       raf = 0;
+      resizeRaf = 0;
       observer?.disconnect();
       window.removeEventListener("resize", resize);
       if (canvas) canvas.style.display = "none";
@@ -113,34 +117,56 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     };
 
     const resize = () => {
-      if (disposed || failed) return;
-      try {
-        const rect = canvas.getBoundingClientRect();
-        width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
-        height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-        canvas.width = Math.max(1, Math.floor(width * dpr));
-        canvas.height = Math.max(1, Math.floor(height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
-        nodes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.22,
-          vy: (Math.random() - 0.5) * 0.22,
-          r: Math.random() * 1.4 + 0.5,
-        }));
-        draw();
-      } catch (error) {
-        stopAfterCanvasError(error);
-      }
+      if (disposed || failed || resizeRaf) return;
+
+      // ResizeObserver callbacks only schedule work. Canvas attributes are
+      // updated on the next frame, outside the observer delivery cycle.
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed || failed) return;
+
+        try {
+          const rect = canvas.getBoundingClientRect();
+          const nextWidth = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
+          const nextHeight = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+          const pixelWidth = Math.max(1, Math.floor(nextWidth * dpr));
+          const pixelHeight = Math.max(1, Math.floor(nextHeight * dpr));
+          const dimensionsChanged = nextWidth !== width || nextHeight !== height || dpr !== lastDpr;
+
+          // Avoid assigning canvas dimensions unless the backing store really
+          // needs to change; each assignment clears the drawing context.
+          if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+          if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+          if (!dimensionsChanged) return;
+
+          width = nextWidth;
+          height = nextHeight;
+          lastDpr = dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
+          nodes = Array.from({ length: count }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: (Math.random() - 0.5) * 0.22,
+            r: Math.random() * 1.4 + 0.5,
+          }));
+          draw();
+        } catch (error) {
+          stopAfterCanvasError(error);
+        }
+      });
     };
 
     try {
       resize();
       if (typeof window.ResizeObserver === "function") {
         observer = new window.ResizeObserver(resize);
-        observer.observe(canvas);
+        // Observe the layout container, not the canvas whose backing-store
+        // dimensions are modified by this component.
+        observer.observe(canvas.parentElement || canvas);
       } else {
         window.addEventListener("resize", resize, { passive: true });
       }
@@ -153,6 +179,7 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       observer?.disconnect();
       window.removeEventListener("resize", resize);
     };
