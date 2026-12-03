@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { developer } from "../data/apps";
+import ErrorBoundary from "../components/ErrorBoundary";
 
 const liveProjects = [
   { name: "HyeLearner Foundation", mark: "HF", category: "Education", description: "A learning platform built around structured lessons, practice and tools that help learners develop strong foundations.", url: "https://hyelearner-foundation.vercel.app", doc: "hyelearner", status: "Live product" },
@@ -46,13 +47,26 @@ const NetworkCanvas = ({ forceMotion = false }) => {
     let disposed = false;
     let observer = null;
     let nodes = [];
+    let failed = false;
     const reducedMotion = !forceMotion && Boolean(
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     );
 
+    const stopAfterCanvasError = (error) => {
+      if (failed || disposed) return;
+      failed = true;
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = 0;
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+      if (canvas) canvas.style.display = "none";
+      console.error("[MeetTheDevsPage] Network canvas stopped; portfolio remains available.", error);
+    };
+
     const draw = () => {
-      if (disposed || !ctx) return;
-      ctx.clearRect(0, 0, width, height);
+      if (disposed || failed || !ctx) return;
+      try {
+        ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < nodes.length; i += 1) {
         const a = nodes[i];
@@ -75,40 +89,51 @@ const NetworkCanvas = ({ forceMotion = false }) => {
         ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
         ctx.fill();
       }
+      } catch (error) {
+        stopAfterCanvasError(error);
+      }
     };
 
     const tick = () => {
-      if (disposed) return;
-      if (!reducedMotion) {
-        for (const node of nodes) {
-          node.x += node.vx;
-          node.y += node.vy;
-          if (node.x < -10 || node.x > width + 10) node.vx *= -1;
-          if (node.y < -10 || node.y > height + 10) node.vy *= -1;
+      if (disposed || failed) return;
+      try {
+        if (!reducedMotion) {
+          for (const node of nodes) {
+            node.x += node.vx;
+            node.y += node.vy;
+            if (node.x < -10 || node.x > width + 10) node.vx *= -1;
+            if (node.y < -10 || node.y > height + 10) node.vy *= -1;
+          }
         }
+        draw();
+        if (!reducedMotion && !failed) raf = window.requestAnimationFrame(tick);
+      } catch (error) {
+        stopAfterCanvasError(error);
       }
-      draw();
-      if (!reducedMotion) raf = window.requestAnimationFrame(tick);
     };
 
     const resize = () => {
-      if (disposed) return;
-      const rect = canvas.getBoundingClientRect();
-      width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
-      height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
-      nodes = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: (Math.random() - 0.5) * 0.22,
-        r: Math.random() * 1.4 + 0.5,
-      }));
-      draw();
+      if (disposed || failed) return;
+      try {
+        const rect = canvas.getBoundingClientRect();
+        width = Math.max(1, rect.width || canvas.clientWidth || window.innerWidth);
+        height = Math.max(1, rect.height || canvas.clientHeight || window.innerHeight);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.max(30, Math.min(78, Math.floor(width / 17)));
+        nodes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.22,
+          vy: (Math.random() - 0.5) * 0.22,
+          r: Math.random() * 1.4 + 0.5,
+        }));
+        draw();
+      } catch (error) {
+        stopAfterCanvasError(error);
+      }
     };
 
     try {
@@ -149,7 +174,7 @@ const ProjectCard = ({ project }) => (
   </article>
 );
 
-const MeetTheDevsPage = () => {
+const MeetTheDevsPageContent = () => {
   const [introVisible, setIntroVisible] = useState(true);
   useEffect(() => {
     const timeout = window.setTimeout(() => setIntroVisible(false), 5000);
@@ -210,5 +235,11 @@ const MeetTheDevsPage = () => {
   </div>
   );
 };
+
+const MeetTheDevsPage = () => (
+  <ErrorBoundary name="Meet the Devs content">
+    <MeetTheDevsPageContent />
+  </ErrorBoundary>
+);
 
 export default MeetTheDevsPage;
