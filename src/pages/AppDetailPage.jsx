@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import { apps } from "../data/apps";
 import { StarRating } from "../components/UI";
+import ImageCarousel from "../components/ImageCarousel";
+import ImageLightbox from "../components/ImageLightbox";
 import {
   formatDate,
   formatCurrency,
@@ -38,31 +40,32 @@ const AppDetailPage = () => {
     fetchSubscriptions,
   } = useStore();
 
-  const app = apps.find((a) => a.id === id);
-
+  // ---------- HOOKS ----------
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewSort, setReviewSort] = useState("newest");
   const [reviewPage, setReviewPage] = useState(0);
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [lightboxImg, setLightboxImg] = useState(null);
+  const [lightbox, setLightbox] = useState(null); // { images: string[], index: number }
 
-  const trackRef = useRef(null);
-  const autoScrollRef = useRef(null);
+  const app = apps.find((a) => a.id === id);
 
+  // ---------- GUARD ----------
   if (!app) {
     return (
       <div className="app-detail-page">
         <div className="empty-state">
           <h3>App not found</h3>
-          <button className="btn btn-outline" onClick={() => navigate("/")}>Back to apps</button>
+          <button className="btn btn-outline" onClick={() => navigate("/")}>
+            Back to apps
+          </button>
         </div>
       </div>
     );
   }
 
+  // ---------- DERIVED ----------
   const downloadUrl = getDirectDownloadUrl(app.apkUrl);
   const downloadCount = downloadCounts[app.id] || 0;
   const appRating = reviewStats[app.id]?.average || 0;
@@ -76,34 +79,7 @@ const AppDetailPage = () => {
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 3);
 
-  // Auto-scroll screenshots
-  useEffect(() => {
-    if (!app.screenshots.length) return;
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    const start = () => {
-      autoScrollRef.current = setInterval(() => {
-        const track = trackRef.current;
-        if (!track) return;
-        const next = (activeSlide + 1) % app.screenshots.length;
-        track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
-        setActiveSlide(next);
-      }, 4000);
-    };
-    start();
-    return () => clearInterval(autoScrollRef.current);
-  }, [app.screenshots.length, activeSlide]);
-
-  const goToSlide = (i) => {
-    const track = trackRef.current;
-    if (!track) return;
-    track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
-    setActiveSlide(i);
-  };
-
-  const pauseAuto = () => clearInterval(autoScrollRef.current);
-
+  // ---------- HANDLERS ----------
   const handleDownload = () => {
     if (downloadUrl) {
       incrementDownload(app.id);
@@ -113,7 +89,10 @@ const AppDetailPage = () => {
   };
 
   const handleSubscribe = async (tier, billingType = "one-time") => {
-    if (!user) { signInWithGoogle(); return; }
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
     initializePayment({
       email: user.email,
       amount: tier.price,
@@ -136,7 +115,10 @@ const AppDetailPage = () => {
   };
 
   const handleOpenReview = () => {
-    if (!user) { signInWithGoogle(); return; }
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
     setReviewRating(myReview?.rating || (ratingCount ? Math.round(appRating) : 5));
     setReviewText(myReview?.review || "");
     setShowReviewForm(true);
@@ -146,7 +128,10 @@ const AppDetailPage = () => {
     setReviewSaving(true);
     const result = await submitAppReview(app.id, reviewRating, reviewText);
     setReviewSaving(false);
-    if (result.error) { showToast(result.error.message); return; }
+    if (result.error) {
+      showToast(result.error.message);
+      return;
+    }
     setShowReviewForm(false);
     showToast("Your review has been saved");
   };
@@ -154,11 +139,111 @@ const AppDetailPage = () => {
   const loadReviews = async (sort = reviewSort) => {
     setReviewPage(0);
     const result = await fetchAppReviews(app.id, 0, false, sort);
-    if (result.error) showToast("Shared reviews are not configured yet. Apply the Supabase migration.");
+    if (result.error)
+      showToast(
+        "Shared reviews are not configured yet. Apply the Supabase migration."
+      );
   };
 
   return (
     <div className="app-detail-page">
+      <style>{`
+        .app-detail-page {
+          max-width: 900px;
+          margin: 0 auto;
+          padding: 20px 24px 80px;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+        .app-detail-topbar {
+          display: flex; align-items: center; justify-content: space-between;
+        }
+        .app-detail-logo-block {
+          display: flex; flex-direction: column; align-items: center;
+          gap: 10px; text-align: center;
+        }
+        .app-detail-logo img, .app-detail-logo-placeholder {
+          width: 84px; height: 84px; border-radius: 14px; object-fit: cover;
+        }
+        .app-detail-logo-placeholder {
+          background: linear-gradient(135deg, var(--accent), #8b5cf6);
+          display: flex; align-items: center; justify-content: center;
+          color: #fff; font-weight: 800; font-size: 2rem;
+        }
+        .app-detail-name {
+          font-size: 1.4rem; font-weight: 800; letter-spacing: -0.3px; margin: 0;
+        }
+        .app-detail-paid {
+          display: inline-block; padding: 3px 12px; border-radius: 999px;
+          font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+          letter-spacing: 0.4px;
+        }
+        .app-detail-paid.free { background: var(--badge-new-bg); color: var(--badge-new-text); }
+        .app-detail-paid.paid { background: var(--badge-updated-bg); color: var(--badge-updated-text); }
+        .app-detail-actions {
+          display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+        }
+        .app-detail-section {
+          display: flex; flex-direction: column; gap: 12px;
+        }
+        .app-detail-section > h2 {
+          font-size: 1.05rem; font-weight: 800; letter-spacing: -0.2px; margin: 0;
+        }
+        .app-detail-section-head {
+          display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .app-detail-description {
+          font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary);
+        }
+        .app-detail-changelog {
+          display: flex; flex-direction: column; gap: 10px;
+        }
+        .changelog-card {
+          border-radius: 14px; padding: 14px 16px; border: 1px solid var(--border);
+          background: var(--surface);
+        }
+        .changelog-card-head {
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 10px; margin-bottom: 6px;
+        }
+        .changelog-card-head strong { font-size: 0.85rem; }
+        .changelog-card-head span { font-size: 0.7rem; color: var(--text-tertiary); }
+        .changelog-card > p {
+          font-size: 0.8rem; line-height: 1.55; color: var(--text-secondary);
+        }
+        .changelog-card-images {
+          display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+        }
+        .changelog-card-images img {
+          width: 88px; height: 88px; border-radius: 8px;
+          object-fit: contain;
+          background: var(--bg-secondary);
+          cursor: zoom-in;
+          border: 1px solid var(--border);
+          padding: 4px;
+        }
+        .explore-devs-btn { width: 100%; margin-top: 6px; padding: 12px 20px; }
+        .info-table {
+          border-radius: 14px; border: 1px solid var(--border);
+          background: var(--surface); overflow: hidden;
+        }
+        .info-row {
+          display: flex; align-items: flex-start; justify-content: space-between;
+          gap: 20px; padding: 12px 16px; border-bottom: 1px solid var(--border);
+          font-size: 0.82rem;
+        }
+        .info-row:last-child { border-bottom: 0; }
+        .info-row span { color: var(--text-tertiary); flex-shrink: 0; }
+        .info-row strong {
+          text-align: right; font-weight: 600; color: var(--text-primary);
+          word-break: break-word;
+        }
+        @media (max-width: 480px) {
+          .app-detail-page { padding: 16px 16px 80px; }
+        }
+      `}</style>
+
       {/* Top bar */}
       <div className="app-detail-topbar">
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back">
@@ -168,7 +253,10 @@ const AppDetailPage = () => {
         </button>
         <button
           className={`icon-btn ${wishlisted ? "wishlisted" : ""}`}
-          onClick={() => { toggleWishlist(app.id); showToast(wishlisted ? "Removed from wishlist" : "Added to wishlist"); }}
+          onClick={() => {
+            toggleWishlist(app.id);
+            showToast(wishlisted ? "Removed from wishlist" : "Added to wishlist");
+          }}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
         >
           <svg width="18" height="18" viewBox="0 0 24 24"
@@ -179,7 +267,7 @@ const AppDetailPage = () => {
         </button>
       </div>
 
-      {/* Logo block — 2 lines */}
+      {/* Logo block */}
       <div className="app-detail-logo-block">
         <div className="app-detail-logo">
           {app.icon ? (
@@ -218,35 +306,19 @@ const AppDetailPage = () => {
         )}
       </div>
 
-      {/* Screenshots carousel */}
+      {/* Screenshots — swipeable, contain-fit */}
       {app.screenshots.length > 0 && (
-        <div className="app-detail-screenshots" onMouseEnter={pauseAuto} onTouchStart={pauseAuto}>
-          <div className="screenshots-track" ref={trackRef}>
-            {app.screenshots.map((src, i) => (
-              <img
-                key={i}
-                src={src}
-                alt={`${app.name} screenshot ${i + 1}`}
-                className="screenshot-slide"
-                onClick={() => setLightboxImg(src)}
-                loading="lazy"
-              />
-            ))}
-          </div>
-          <div className="screenshot-dots">
-            {app.screenshots.map((_, i) => (
-              <button
-                key={i}
-                className={`dot ${activeSlide === i ? "active" : ""}`}
-                onClick={() => goToSlide(i)}
-                aria-label={`Go to screenshot ${i + 1}`}
-              />
-            ))}
-          </div>
-        </div>
+        <ImageCarousel
+          images={app.screenshots}
+          alt={`${app.name} screenshot`}
+          autoScroll
+          autoScrollInterval={4000}
+          height={460}
+          onImageClick={(_, i) => setLightbox({ images: app.screenshots, index: i })}
+        />
       )}
 
-      {/* Full description */}
+      {/* About */}
       <section className="app-detail-section">
         <h2>About</h2>
         <p className="app-detail-description">{app.description}</p>
@@ -406,7 +478,7 @@ const AppDetailPage = () => {
           <h2>What's New</h2>
           <div className="app-detail-changelog">
             {recentChangelog.map((entry, i) => (
-              <article key={i} className="changelog-card glass">
+              <article key={i} className="changelog-card">
                 <div className="changelog-card-head">
                   <strong>{entry.version}</strong>
                   <span>{formatDate(entry.date)}</span>
@@ -420,7 +492,7 @@ const AppDetailPage = () => {
                         src={src}
                         alt=""
                         loading="lazy"
-                        onClick={() => setLightboxImg(src)}
+                        onClick={() => setLightbox({ images: entry.images, index: j })}
                       />
                     ))}
                   </div>
@@ -436,7 +508,7 @@ const AppDetailPage = () => {
       )}
 
       {/* Info table */}
-      <section className="app-detail-section">
+     <section className="app-detail-section">
         <h2>App Info</h2>
         <div className="info-table">
           {app.size && (
@@ -511,11 +583,13 @@ const AppDetailPage = () => {
         </div>
       )}
 
-      {/* Lightbox */}
-      {lightboxImg && (
-        <div className="lightbox" onClick={() => setLightboxImg(null)}>
-          <img src={lightboxImg} alt="Screenshot" />
-        </div>
+      {/* Lightbox — swipeable, contain-fit */}
+      {lightbox && (
+        <ImageLightbox
+          images={lightbox.images}
+          startIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </div>
   );
