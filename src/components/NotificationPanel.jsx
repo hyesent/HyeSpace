@@ -72,7 +72,8 @@ const NotificationPanel = ({ isOpen, onClose }) => {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal notif-panel" onClick={(e) => e.stopPropagation()}>
+      {/* Added the 'glass' class here for the blurred glass effect */}
+      <div className="modal notif-panel glass" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Close notifications">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -110,7 +111,7 @@ const NotificationPanel = ({ isOpen, onClose }) => {
 
         <div className="notif-list">
           {visible.length === 0 ? (
-            <div className="empty-state">
+            <div className="empty-state" style={{ padding: "40px 20px" }}>
               <p>No notifications here yet.</p>
             </div>
           ) : (
