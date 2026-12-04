@@ -3285,7 +3285,13 @@ code {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+  padding-right: 28px;
 }
+
+.notif-panel-head .btn-ghost {
+  margin-top: 2px;
+  }
+
 
 .notif-panel-head h3 {
   font-size: 1.1rem;
@@ -3317,17 +3323,22 @@ code {
 
 .notif-tab {
   flex-shrink: 0;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: all var(--transition);
   white-space: nowrap;
+  display: inline-flex; 
+  align-items: center;
+  justify-content: center;
+  line-height: 1; 
+}
 }
 
 .notif-tab:hover {
