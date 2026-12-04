@@ -2549,6 +2549,9 @@ code {
   gap: 10px;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 .whats-new-card:hover {
@@ -3264,11 +3267,16 @@ code {
 
 .notif-panel {
   max-width: 480px;
+  width: 100%;
   max-height: 82vh;
   display: flex;
   flex-direction: column;
   padding: 24px;
   overflow: hidden;
+  background: var(--bg-primary);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }
 
 .notif-panel-head {
