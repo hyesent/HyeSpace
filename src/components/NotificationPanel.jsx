@@ -10,7 +10,7 @@ const TYPE_FILTERS = [
   { id: "update", label: "Updates" },
   { id: "new", label: "New" },
   { id: "promo", label: "Promos" },
-  { id: "subscription", label: "Subscriptions" },
+  { id: "subscription", label: "Subs" },
 ];
 
 const TypeIcon = ({ type }) => {
@@ -51,94 +51,225 @@ const TypeIcon = ({ type }) => {
 
 const NotificationPanel = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { notifications, unreadCount, isUnread, markRead, markAllRead } =
-    useNotifications();
+  const { notifications, unreadCount, isUnread, markRead, markAllRead } = useNotifications();
+  
   const [filter, setFilter] = useState("all");
+  const [selectedNotif, setSelectedNotif] = useState(null);
 
   if (!isOpen) return null;
 
-  const visible =
-    filter === "all"
-      ? notifications
-      : notifications.filter((n) => n.type === filter);
+  const visible = filter === "all" ? notifications : notifications.filter((n) => n.type === filter);
 
-  const handleClick = (n) => {
-    markRead(n.id);
-    if (n.actionUrl) {
-      navigate(n.actionUrl);
-      onClose();
+  // When a notification is clicked, open the inner detail modal & mark read
+  const handleNotificationClick = (notif) => {
+    markRead(notif.id);
+    setSelectedNotif(notif);
+  };
+
+  // When the "Go to / Action" button is clicked inside the inner modal
+  const handleActionClick = () => {
+    if (selectedNotif?.actionUrl) {
+      setSelectedNotif(null); // Close inner modal
+      onClose(); // Close the main notification panel
+      navigate(selectedNotif.actionUrl); // Navigate to the page
     }
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      {/* Added the 'glass' class here for the blurred glass effect */}
-      <div className="modal notif-panel glass" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close notifications">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+    <>
+      <style>{`
+        /* Custom styles for the inner notification modal */
+        .notif-inner-overlay {
+          position: absolute;
+          inset: 0;
+          z-index: 10;
+          background: rgba(2, 6, 23, 0.7);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          border-radius: var(--radius-xl);
+          animation: fadeIn 0.2s ease;
+        }
 
-        <div className="notif-panel-head">
-          <div>
-            <h3>Notifications</h3>
-            <p className="notif-panel-sub">
-              {unreadCount > 0
-                ? `${unreadCount} unread`
-                : "You're all caught up"}
-            </p>
-          </div>
-          {unreadCount > 0 && (
-            <button className="btn btn-ghost btn-sm" onClick={markAllRead}>
-              Mark all read
-            </button>
-          )}
-        </div>
+        .notif-inner-modal {
+          width: 100%;
+          max-width: 380px;
+          background: var(--bg-secondary);
+          border: 1px solid var(--glass-border);
+          border-radius: var(--radius-lg);
+          padding: 24px;
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+          position: relative;
+          animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
 
-        <div className="notif-tabs">
-          {TYPE_FILTERS.map((t) => (
-            <button
-              key={t.id}
-              className={`notif-tab ${filter === t.id ? "active" : ""}`}
-              onClick={() => setFilter(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        .notif-inner-header {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+        }
 
-        <div className="notif-list">
-          {visible.length === 0 ? (
-            <div className="empty-state" style={{ padding: "40px 20px" }}>
-              <p>No notifications here yet.</p>
+        .notif-inner-title {
+          font-size: 1rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 0;
+          line-height: 1.4;
+        }
+
+        .notif-inner-body {
+          font-size: 0.85rem;
+          line-height: 1.6;
+          color: var(--text-secondary);
+          white-space: pre-wrap; /* Preserves line breaks in text */
+        }
+
+        .notif-inner-meta {
+          font-size: 0.75rem;
+          color: var(--text-tertiary);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-top: 1px solid var(--border);
+          padding-top: 12px;
+          margin-top: 4px;
+        }
+
+        .notif-inner-actions {
+          display: flex;
+          gap: 10px;
+        }
+
+        .notif-inner-actions button {
+          flex: 1;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+          from { opacity: 0; transform: translateY(10px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+      `}</style>
+
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal notif-panel glass" onClick={(e) => e.stopPropagation()} style={{ position: "relative" }}>
+          
+          {/* Main Panel Content */}
+          <button className="modal-close" onClick={onClose} aria-label="Close notifications">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+
+          <div className="notif-panel-head">
+            <div>
+              <h3>Notifications</h3>
+              <p className="notif-panel-sub">
+                {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+              </p>
             </div>
-          ) : (
-            visible.map((n) => (
-              <button
-                key={n.id}
-                className={`notif-item ${isUnread(n.id) ? "unread" : ""}`}
-                onClick={() => handleClick(n)}
-              >
-                <div className={`notif-icon notif-icon-${n.type}`}>
-                  <TypeIcon type={n.type} />
-                </div>
-                <div className="notif-body">
-                  <strong>{n.title}</strong>
-                  <p>{n.body}</p>
-                  <span className="notif-meta">
-                    {timeAgo(n.date)}
-                    {n.actionLabel && ` · ${n.actionLabel} →`}
-                  </span>
-                </div>
-                {isUnread(n.id) && <span className="notif-unread-dot" />}
+            {unreadCount > 0 && (
+              <button className="btn btn-ghost btn-sm" onClick={markAllRead}>
+                Mark all read
               </button>
-            ))
+            )}
+          </div>
+
+          <div className="notif-tabs">
+            {TYPE_FILTERS.map((t) => (
+              <button
+                key={t.id}
+                className={`notif-tab ${filter === t.id ? "active" : ""}`}
+                onClick={() => setFilter(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="notif-list">
+            {visible.length === 0 ? (
+              <div className="empty-state" style={{ padding: "40px 20px" }}>
+                <p>No notifications here yet.</p>
+              </div>
+            ) : (
+              visible.map((n) => (
+                <button
+                  key={n.id}
+                  className={`notif-item ${isUnread(n.id) ? "unread" : ""}`}
+                  onClick={() => handleNotificationClick(n)}
+                >
+                  <div className={`notif-icon notif-icon-${n.type}`}>
+                    <TypeIcon type={n.type} />
+                  </div>
+                  <div className="notif-body">
+                    <strong>{n.title}</strong>
+                    <p>{n.body}</p>
+                    <span className="notif-meta">{timeAgo(n.date)}</span>
+                  </div>
+                  {isUnread(n.id) && <span className="notif-unread-dot" />}
+                </button>
+              ))
+            )}
+          </div>
+
+          {/* INNER MODAL OVERLAY */}
+          {selectedNotif && (
+            <div className="notif-inner-overlay" onClick={(e) => { e.stopPropagation(); setSelectedNotif(null); }}>
+              <div className="notif-inner-modal" onClick={(e) => e.stopPropagation()}>
+                
+                <div className="notif-inner-header">
+                  <div className={`notif-icon notif-icon-${selectedNotif.type}`}>
+                    <TypeIcon type={selectedNotif.type} />
+                  </div>
+                  <h3 className="notif-inner-title">{selectedNotif.title}</h3>
+                </div>
+
+                <div className="notif-inner-body">
+                  {selectedNotif.body}
+                </div>
+
+                <div className="notif-inner-meta">
+                  <span>{timeAgo(selectedNotif.date)}</span>
+                  <span style={{ textTransform: 'capitalize' }}>{selectedNotif.type}</span>
+                </div>
+
+                <div className="notif-inner-actions">
+                  <button 
+                    className="btn btn-outline" 
+                    onClick={() => setSelectedNotif(null)}
+                  >
+                    Close
+                  </button>
+                  
+                  {selectedNotif.actionUrl && (
+                    <button 
+                      className="btn btn-primary" 
+                      onClick={handleActionClick}
+                    >
+                      {selectedNotif.actionLabel || "Go to App"}
+                    </button>
+                  )}
+                </div>
+
+              </div>
+            </div>
           )}
+
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
