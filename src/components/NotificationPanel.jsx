@@ -78,14 +78,26 @@ const NotificationPanel = ({ isOpen, onClose }) => {
   return (
     <>
       <style>{`
-        /* Custom styles for the inner notification modal */
+        /* Scoped fixes for the main panel */
+        .notif-panel-head {
+          padding-right: 28px; /* Prevents overlap with X button */
+        }
+        .notif-tab {
+          padding: 8px 14px; 
+          line-height: 1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* ==================== INNER MODAL ==================== */
         .notif-inner-overlay {
           position: absolute;
           inset: 0;
           z-index: 10;
-          background: rgba(2, 6, 23, 0.7);
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
+          background: rgba(2, 6, 23, 0.75);
+          backdrop-filter: blur(5px);
+          -webkit-backdrop-filter: blur(5px);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -97,11 +109,12 @@ const NotificationPanel = ({ isOpen, onClose }) => {
         .notif-inner-modal {
           width: 100%;
           max-width: 380px;
+          max-height: 85%; /* Prevents it from exceeding the parent panel */
           background: var(--bg-secondary);
           border: 1px solid var(--glass-border);
           border-radius: var(--radius-lg);
           padding: 24px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
           position: relative;
           animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           display: flex;
@@ -113,6 +126,7 @@ const NotificationPanel = ({ isOpen, onClose }) => {
           display: flex;
           align-items: flex-start;
           gap: 12px;
+          flex-shrink: 0; /* Header stays fixed at top */
         }
 
         .notif-inner-title {
@@ -123,11 +137,31 @@ const NotificationPanel = ({ isOpen, onClose }) => {
           line-height: 1.4;
         }
 
+        /* THIS MAKES THE TEXT SCROLLABLE */
         .notif-inner-body {
           font-size: 0.85rem;
           line-height: 1.6;
           color: var(--text-secondary);
-          white-space: pre-wrap; /* Preserves line breaks in text */
+          white-space: pre-wrap; 
+          
+          max-height: 250px; /* Limits height for long text */
+          overflow-y: auto;  /* Enables scrolling */
+          padding-right: 6px; /* Room for scrollbar */
+        }
+
+        /* Custom scrollbar for the text area */
+        .notif-inner-body::-webkit-scrollbar {
+          width: 4px;
+        }
+        .notif-inner-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .notif-inner-body::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 4px;
+        }
+        .notif-inner-body::-webkit-scrollbar-thumb:hover {
+          background: var(--text-tertiary);
         }
 
         .notif-inner-meta {
@@ -139,11 +173,14 @@ const NotificationPanel = ({ isOpen, onClose }) => {
           border-top: 1px solid var(--border);
           padding-top: 12px;
           margin-top: 4px;
+          flex-shrink: 0; /* Meta stays fixed */
         }
 
         .notif-inner-actions {
           display: flex;
           gap: 10px;
+          flex-shrink: 0; /* Buttons stay fixed at bottom */
+          margin-top: 4px;
         }
 
         .notif-inner-actions button {
