@@ -377,41 +377,117 @@ const NewYearIntro = ({
           outline:none;
         }
 
-        /* Secret note overlay */
+        /* Secret note overlay — elevated midnight keepsake card with a touch of warmth & love */
         .ny26-secret-layer {
           position:fixed; inset:0; z-index:25;
           display:flex; align-items:center; justify-content:center;
           padding:24px; pointer-events:none;
-          opacity:0; transform:translateY(10px) scale(.98);
-          transition:opacity .45s cubic-bezier(.2,.72,.2,1), transform .45s cubic-bezier(.2,.72,.2,1);
+          background:
+            radial-gradient(circle at 50% 48%, rgba(235,168,188,.12) 0%, rgba(230,192,130,.08) 28%, rgba(4,4,8,.52) 60%, rgba(2,2,5,.78) 100%);
+          opacity:0;
+          transition:opacity .55s cubic-bezier(.2,.72,.2,1);
         }
         .ny26-secret-layer--visible {
-          opacity:1; transform:none; pointer-events:auto;
+          opacity:1; pointer-events:auto;
+        }
+        .ny26-secret-aura {
+          position:absolute; width:min(480px, 92vw); height:280px;
+          border-radius:50%; pointer-events:none;
+          background:radial-gradient(ellipse at center, rgba(240,180,196,.22) 0%, rgba(244,214,165,.14) 42%, transparent 72%);
+          filter:blur(42px);
+          opacity:.7;
+          animation:ny26-aura-breathe 5.5s ease-in-out infinite;
         }
         .ny26-secret-card {
-          position:relative; max-width:min(420px, 90vw); padding:22px 24px;
-          border-radius:18px;
-          border:1px solid rgba(244,214,165,.28);
-          background:rgba(10,10,14,.84);
-          box-shadow:0 20px 60px rgba(0,0,0,.65);
-          backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+          position:relative; z-index:1; max-width:min(440px, 90vw); padding:36px 34px 30px;
+          border-radius:22px;
+          border:1px solid rgba(244,214,165,.3);
+          background:linear-gradient(
+            158deg,
+            rgba(30,22,25,.86) 0%,
+            rgba(18,15,17,.88) 48%,
+            rgba(10,10,14,.92) 100%
+          );
+          box-shadow:
+            0 24px 70px rgba(0,0,0,.76),
+            0 0 65px rgba(240,180,196,.12),
+            0 0 40px rgba(230,192,130,.1),
+            inset 0 1px 0 rgba(255,240,236,.18);
+          backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
           text-align:center;
+          transform:translateY(18px) scale(.95);
+          transition:transform .6s cubic-bezier(.2,.8,.2,1);
+        }
+        .ny26-secret-layer--visible .ny26-secret-card {
+          transform:translateY(0) scale(1);
+        }
+        .ny26-secret-card::before {
+          content:""; position:absolute; inset:-1px; border-radius:22px; padding:1px;
+          background:linear-gradient(
+            135deg,
+            rgba(255,220,228,.5),
+            rgba(244,214,165,.28) 38%,
+            rgba(255,255,255,.04) 65%,
+            rgba(240,180,196,.34) 100%
+          );
+          -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite:xor;
+          mask-composite:exclude;
+          pointer-events:none;
         }
         .ny26-secret-tag {
-          font-size:9px; letter-spacing:.34em; text-transform:uppercase;
-          color:rgba(230,200,154,.72);
+          font-size:9px; letter-spacing:.42em; text-transform:uppercase;
+          color:rgba(246,210,204,.84);
+        }
+        .ny26-secret-divider {
+          display:flex; align-items:center; justify-content:center;
+          gap:12px; margin:16px auto 20px; width:132px;
+          color:rgba(244,186,200,.82); font-size:11px;
+        }
+        .ny26-secret-divider::before,
+        .ny26-secret-divider::after {
+          content:""; flex:1; height:1px;
+          background:linear-gradient(90deg, transparent, rgba(244,214,165,.48), transparent);
+        }
+        .ny26-secret-heart {
+          display:inline-block;
+          animation:ny26-heart-pulse 2.4s ease-in-out infinite;
+          filter:drop-shadow(0 0 8px rgba(244,180,196,.45));
         }
         .ny26-secret-msg {
-          margin:12px 0 0; font-size:15px; line-height:1.6;
-          color:#f8f4eb; font-weight:400;
+          margin:0;
+          font-family:Georgia, "Times New Roman", serif;
+          font-style:italic;
+          font-size:clamp(16px, 2.2vw, 19px);
+          line-height:1.68; letter-spacing:.01em;
+          color:#fdf8f5;
+          text-shadow:0 2px 18px rgba(244,200,210,.15);
+        }
+        .ny26-secret-signoff {
+          margin:20px 0 0; font-size:9.5px; letter-spacing:.3em;
+          text-transform:uppercase; color:rgba(244,224,214,.54);
         }
         .ny26-secret-close {
-          margin-top:16px; padding:6px 14px; border-radius:999px;
-          border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
-          color:rgba(255,255,255,.78); font:inherit; font-size:10px;
-          letter-spacing:.16em; text-transform:uppercase; cursor:pointer;
+          margin-top:22px; padding:7px 22px; border-radius:999px;
+          border:1px solid rgba(244,214,165,.24);
+          background:rgba(255,255,255,.04);
+          color:rgba(248,244,235,.76); font:inherit;
+          font-size:9.5px; letter-spacing:.24em; text-transform:uppercase;
+          cursor:pointer;
+          transition:color .25s, border-color .25s, background .25s;
         }
-        .ny26-secret-close:hover { color:#fff; border-color:rgba(255,255,255,.38); }
+        .ny26-secret-close:hover {
+          color:#fff; border-color:rgba(244,190,204,.55);
+          background:rgba(244,190,204,.12);
+        }
+        @keyframes ny26-aura-breathe {
+          0%,100% { transform:scale(.96); opacity:.58; }
+          50% { transform:scale(1.06); opacity:.86; }
+        }
+        @keyframes ny26-heart-pulse {
+          0%,100% { transform:scale(1); opacity:.8; }
+          50% { transform:scale(1.18); opacity:1; }
+        }
 
         .ny26-intro {
           position:fixed; inset:0; z-index:100000; overflow:hidden; isolation:isolate;
@@ -799,9 +875,14 @@ const NewYearIntro = ({
         className={`ny26-secret-layer${secretOpen ? " ny26-secret-layer--visible" : ""}`}
         aria-hidden={!secretOpen}
       >
+        <div className="ny26-secret-aura" aria-hidden="true" />
         <div className="ny26-secret-card">
-          <div className="ny26-secret-tag">Hidden note · 2027</div>
+          <div className="ny26-secret-tag">For Kendra</div>
+          <div className="ny26-secret-divider" aria-hidden="true">
+            <span className="ny26-secret-heart">♥</span>
+          </div>
           <p className="ny26-secret-msg">{secretNote}</p>
+          <div className="ny26-secret-signoff">December 31 · 2026 → 2027</div>
           <button
             type="button"
             className="ny26-secret-close"
@@ -810,7 +891,7 @@ const NewYearIntro = ({
               setSecretOpen(false);
             }}
           >
-            Hide
+            Close
           </button>
         </div>
       </div>
