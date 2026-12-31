@@ -320,7 +320,6 @@ const NewYearIntro = ({
 }) => {
   const [leaving, setLeaving] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
-  const tapTimesRef = useRef([]);
   const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const skipTimerRef = useRef(null);
@@ -345,19 +344,9 @@ const NewYearIntro = ({
     };
   }, [duration]);
 
-  const triggerSecret = () => {
+  const toggleSecret = (e) => {
+    e.stopPropagation();
     setSecretOpen((prev) => !prev);
-  };
-
-  const handleClick = (e) => {
-    if (e.target.closest("button") || e.target.closest(".ny26-secret-card")) return;
-    const now = Date.now();
-    tapTimesRef.current = tapTimesRef.current.filter((t) => now - t < 750);
-    tapTimesRef.current.push(now);
-    if (tapTimesRef.current.length >= 3) {
-      tapTimesRef.current = [];
-      triggerSecret();
-    }
   };
 
   const skipIntro = () => {
@@ -373,10 +362,22 @@ const NewYearIntro = ({
       className={`ny26-intro${leaving ? " ny26-intro--leaving" : ""}`}
       style={{ "--ny26-duration": `${duration}ms`, "--ny26-time-scale": duration / 50000 }}
       aria-label="HyeSpace New Year 2027 celebration"
-      onClick={handleClick}
     >
-      <style>{
-        /* Gesture-triggered secret note (hidden until awakened) */
+      <style>{`
+        /* Invisible secret trigger button (bottom-left, opposite Skip) */
+        .ny26-secret-trigger {
+          position:fixed; left:0; bottom:0; z-index:20;
+          width:64px; height:64px; padding:0; margin:0;
+          border:0; background:transparent; color:transparent;
+          cursor:pointer; pointer-events:auto;
+          -webkit-tap-highlight-color:transparent;
+          touch-action:manipulation;
+        }
+        .ny26-secret-trigger:focus {
+          outline:none;
+        }
+
+        /* Secret note overlay */
         .ny26-secret-layer {
           position:fixed; inset:0; z-index:25;
           display:flex; align-items:center; justify-content:center;
@@ -412,11 +413,11 @@ const NewYearIntro = ({
         }
         .ny26-secret-close:hover { color:#fff; border-color:rgba(255,255,255,.38); }
 
-
         .ny26-intro {
           position:fixed; inset:0; z-index:100000; overflow:hidden; isolation:isolate;
           color:#f8f4eb; background:#030305; font-family:inherit;
           opacity:1; transform:scale(1);
+          touch-action:manipulation;
           transition:opacity .85s cubic-bezier(.2,.72,.2,1),transform .85s cubic-bezier(.2,.72,.2,1);
         }
         .ny26-intro, .ny26-intro * { box-sizing:border-box; }
@@ -786,6 +787,13 @@ const NewYearIntro = ({
         <div className="ny26-finale-name">HyeSpace</div>
         <div className="ny26-finale-happy">Wishing you a great 2027</div>
       </div>
+
+      <button
+        type="button"
+        className="ny26-secret-trigger"
+        aria-label="Open hidden note"
+        onClick={toggleSecret}
+      />
 
       <div
         className={`ny26-secret-layer${secretOpen ? " ny26-secret-layer--visible" : ""}`}
