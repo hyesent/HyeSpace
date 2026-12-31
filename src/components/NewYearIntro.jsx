@@ -319,7 +319,7 @@ const NewYearIntro = ({
   secretNote = "You found it, Kendra. Didn’t need a whole spotlight—just wanted to say I’m really glad I’m stepping into 2027 with you.",
 }) => {
   const [leaving, setLeaving] = useState(false);
-  const [secretOpen, setSecretOpen] = useState(false);
+  const [activeNote, setActiveNote] = useState(null);
   const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const skipTimerRef = useRef(null);
@@ -344,9 +344,9 @@ const NewYearIntro = ({
     };
   }, [duration]);
 
-  const toggleSecret = (e) => {
+  const toggleSecret = (key, e) => {
     e.stopPropagation();
-    setSecretOpen((prev) => !prev);
+    setActiveNote((prev) => (prev === key ? null : key));
   };
 
   const skipIntro = () => {
@@ -364,9 +364,9 @@ const NewYearIntro = ({
       aria-label="HyeSpace New Year 2027 celebration"
     >
       <style>{`
-        /* Invisible secret trigger button (bottom-left, opposite Skip) */
+        /* Invisible secret trigger buttons across corners & edges */
         .ny26-secret-trigger {
-          position:fixed; left:0; bottom:0; z-index:20;
+          position:fixed; z-index:20;
           width:64px; height:64px; padding:0; margin:0;
           border:0; background:transparent; color:transparent;
           cursor:pointer; pointer-events:auto;
@@ -375,6 +375,24 @@ const NewYearIntro = ({
         }
         .ny26-secret-trigger:focus {
           outline:none;
+        }
+        .ny26-secret-trigger--kendra {
+          left:0; bottom:0;
+        }
+        .ny26-secret-trigger--sylvia {
+          left:50%; bottom:0; transform:translateX(-50%);
+        }
+        .ny26-secret-trigger--mum {
+          left:auto; right:20px; bottom:54px;
+        }
+        .ny26-secret-trigger--temmy {
+          left:0; top:0;
+        }
+        .ny26-secret-trigger--adunni {
+          left:50%; top:0; transform:translateX(-50%);
+        }
+        .ny26-secret-trigger--betsy {
+          right:0; top:0;
         }
 
         /* Secret note overlay — elevated midnight keepsake card with a touch of warmth & love */
@@ -599,7 +617,7 @@ const NewYearIntro = ({
           opacity:0; animation:ny26-arrival-caption var(--ny26-duration) ease both;
         }
 
-        /* 43% - 77% (~17s): Things coming together, constellation lines & converging */
+        /* 43% - 77% (~17s): Hye ecosystem coming together (lightweight GPU transforms) */
         .ny26-gathering { animation:ny26-gathering var(--ny26-duration) linear both; }
         .ny26-cluster-stage {
           position:relative; width:min(420px, 84vw); height:clamp(190px, 28vh, 250px);
@@ -612,11 +630,8 @@ const NewYearIntro = ({
           animation:ny26-constellation-lines var(--ny26-duration) ease both;
         }
         .ny26-constellation-svg line {
-          stroke:rgba(244,218,176,.26);
+          stroke:rgba(244,218,176,.22);
           stroke-width:1;
-          stroke-dasharray:260;
-          stroke-dashoffset:260;
-          animation:ny26-line-draw var(--ny26-duration) ease both;
         }
         .ny26-gather-item {
           position:absolute;
@@ -624,11 +639,12 @@ const NewYearIntro = ({
           display:grid; place-items:center;
           --tx: 0px; --ty: 0px;
           opacity:0;
+          will-change:transform, opacity;
           animation:ny26-gather var(--ny26-duration) cubic-bezier(.22,.75,.22,1) both;
         }
         .ny26-gather-item img {
           width:100%; height:100%; object-fit:contain; border-radius:14px;
-          filter:drop-shadow(0 10px 24px rgba(0,0,0,.6));
+          box-shadow:0 10px 22px rgba(0,0,0,.55);
         }
         .ny26-gather-item:nth-of-type(1){--tx:-148px;--ty:-54px;animation-delay:calc(0s * var(--ny26-time-scale))}
         .ny26-gather-item:nth-of-type(2){--tx:-74px;--ty:-68px;animation-delay:calc(.12s * var(--ny26-time-scale))}
@@ -734,23 +750,18 @@ const NewYearIntro = ({
         @keyframes ny26-glint { 0%,34%{transform:scaleX(0)} 39%,43%{transform:scaleX(1)} 45.8%,100%{transform:scaleX(.2);opacity:0} }
         @keyframes ny26-arrival-caption { 0%,35%{opacity:0;transform:translateY(6px)} 38.5%,43%{opacity:1;transform:none} 45.8%,100%{opacity:0} }
 
-        /* Gather outward into constellation, connect lines, hold, then pull into center */
+        /* Gather outward into constellation, show lines, hold, then pull into center */
         @keyframes ny26-gathering { 0%,44%{opacity:0} 46%,75.5%{opacity:1} 78.5%,100%{opacity:0} }
         @keyframes ny26-constellation-lines {
-          0%,51% { opacity:0; }
-          56%,68% { opacity:1; }
+          0%,52% { opacity:0; }
+          57%,68% { opacity:1; }
           74%,100% { opacity:0; }
         }
-        @keyframes ny26-line-draw {
-          0%,51% { stroke-dashoffset:260; }
-          60%,69% { stroke-dashoffset:0; }
-          75%,100% { stroke-dashoffset:260; }
-        }
         @keyframes ny26-gather {
-          0%,44.5% { opacity:0; transform:translate(0, 0) scale(.55); filter:blur(6px); }
-          53% { opacity:1; transform:translate(var(--tx), var(--ty)) scale(1); filter:blur(0); }
-          67% { opacity:1; transform:translate(calc(var(--tx) * .92), calc(var(--ty) * .92)) scale(1); filter:blur(0); }
-          76.5%,100% { opacity:0; transform:translate(0, 0) scale(.45); filter:blur(5px); }
+          0%,44.5% { opacity:0; transform:translate3d(0, 0, 0) scale(.6); }
+          53% { opacity:1; transform:translate3d(var(--tx), var(--ty), 0) scale(1); }
+          67% { opacity:1; transform:translate3d(calc(var(--tx) * .92), calc(var(--ty) * .92), 0) scale(1); }
+          76.5%,100% { opacity:0; transform:translate3d(0, 0, 0) scale(.5); }
         }
         @keyframes ny26-gather-caption {
           0%,49% { opacity:0; letter-spacing:.45em; }
@@ -855,7 +866,7 @@ const NewYearIntro = ({
             </div>
           ))}
         </div>
-        <div className="ny26-gather-caption">Coming together</div>
+        <div className="ny26-gather-caption">Hye ecosystem</div>
       </div>
 
       <div className="ny26-scene ny26-finale" aria-hidden="true">
@@ -866,29 +877,78 @@ const NewYearIntro = ({
 
       <button
         type="button"
-        className="ny26-secret-trigger"
-        aria-label="Open hidden note"
-        onClick={toggleSecret}
+        className="ny26-secret-trigger ny26-secret-trigger--kendra"
+        aria-label="Open note for Kendra"
+        onClick={(e) => toggleSecret("kendra", e)}
+      />
+      <button
+        type="button"
+        className="ny26-secret-trigger ny26-secret-trigger--sylvia"
+        aria-label="Open note for Sylvia"
+        onClick={(e) => toggleSecret("sylvia", e)}
+      />
+      <button
+        type="button"
+        className="ny26-secret-trigger ny26-secret-trigger--mum"
+        aria-label="Open note for Mum"
+        onClick={(e) => toggleSecret("mum", e)}
+      />
+      <button
+        type="button"
+        className="ny26-secret-trigger ny26-secret-trigger--temmy"
+        aria-label="Open note for Temmy"
+        onClick={(e) => toggleSecret("temmy", e)}
+      />
+      <button
+        type="button"
+        className="ny26-secret-trigger ny26-secret-trigger--adunni"
+        aria-label="Open note for Adunni"
+        onClick={(e) => toggleSecret("adunni", e)}
+      />
+      <button
+        type="button"
+        className="ny26-secret-trigger ny26-secret-trigger--betsy"
+        aria-label="Open note for Betsy"
+        onClick={(e) => toggleSecret("betsy", e)}
       />
 
       <div
-        className={`ny26-secret-layer${secretOpen ? " ny26-secret-layer--visible" : ""}`}
-        aria-hidden={!secretOpen}
+        className={`ny26-secret-layer${activeNote ? " ny26-secret-layer--visible" : ""}`}
+        aria-hidden={!activeNote}
       >
         <div className="ny26-secret-aura" aria-hidden="true" />
         <div className="ny26-secret-card">
-          <div className="ny26-secret-tag">For Kendra</div>
+          <div className="ny26-secret-tag">
+            {activeNote === "kendra" && "For Kendra"}
+            {activeNote === "sylvia" && "For Sylvia"}
+            {activeNote === "mum" && "For Mum"}
+            {activeNote === "temmy" && "For Temmy"}
+            {activeNote === "adunni" && "For Adunni"}
+            {activeNote === "betsy" && "For Betsy"}
+          </div>
           <div className="ny26-secret-divider" aria-hidden="true">
             <span className="ny26-secret-heart">♥</span>
           </div>
-          <p className="ny26-secret-msg">{secretNote}</p>
+          <p className="ny26-secret-msg">
+            {activeNote === "kendra" && secretNote}
+            {activeNote === "sylvia" &&
+              "You found it, Sylvia. Having you in my corner makes a real difference—wishing you peace, growth, and good things in 2027."}
+            {activeNote === "mum" &&
+              "You found it, Mum. Thank you for everything you carry and all the care you give—wishing you strength, peace, and blessings in 2027."}
+            {activeNote === "temmy" &&
+              "Temmmyyyyy... Even with the quiet stretch lately, you still matter—wishing you a good 2027 whenever we catch up."}
+            {activeNote === "adunni" &&
+              "Found it, Adunni. Wishing you a calm, bright 2027 and good days ahead, wherever things go from here."}
+            {activeNote === "betsy" &&
+              "Found it, Betsy. Thanks for every laugh, real talk, and moment through 2026—here’s to an even better 2027."}
+          </p>
           <div className="ny26-secret-signoff">December 31 · 2026 → 2027</div>
           <button
             type="button"
             className="ny26-secret-close"
             onClick={(e) => {
               e.stopPropagation();
-              setSecretOpen(false);
+              setActiveNote(null);
             }}
           >
             Close
