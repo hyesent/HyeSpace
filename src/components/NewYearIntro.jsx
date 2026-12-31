@@ -321,8 +321,6 @@ const NewYearIntro = ({
   const [leaving, setLeaving] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
   const tapTimesRef = useRef([]);
-  const holdTimerRef = useRef(null);
-  const touchStartRef = useRef(null);
   const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const skipTimerRef = useRef(null);
@@ -344,7 +342,6 @@ const NewYearIntro = ({
       window.clearTimeout(leaveTimer);
       window.clearTimeout(completeTimer);
       window.clearTimeout(skipTimerRef.current);
-      window.clearTimeout(holdTimerRef.current);
     };
   }, [duration]);
 
@@ -352,40 +349,13 @@ const NewYearIntro = ({
     setSecretOpen((prev) => !prev);
   };
 
-  const handlePointerDown = (e) => {
-    // Ignore clicks on buttons so Skip stays normal
-    if (e.target.closest("button")) return;
-    window.clearTimeout(holdTimerRef.current);
-    holdTimerRef.current = window.setTimeout(() => {
-      triggerSecret();
-    }, 900);
-  };
-
-  const handlePointerUp = (e) => {
-    window.clearTimeout(holdTimerRef.current);
-    if (e.target.closest("button")) return;
+  const handleClick = (e) => {
+    if (e.target.closest("button") || e.target.closest(".ny26-secret-card")) return;
     const now = Date.now();
-    tapTimesRef.current = tapTimesRef.current.filter((t) => now - t < 650);
+    tapTimesRef.current = tapTimesRef.current.filter((t) => now - t < 750);
     tapTimesRef.current.push(now);
     if (tapTimesRef.current.length >= 3) {
       tapTimesRef.current = [];
-      triggerSecret();
-    }
-  };
-
-  const handleTouchStart = (e) => {
-    if (e.touches.length === 1) {
-      touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    }
-  };
-
-  const handleTouchEnd = (e) => {
-    if (!touchStartRef.current || e.changedTouches.length === 0) return;
-    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
-    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
-    // Two-finger or deliberate upward swipe gesture
-    if (e.touches.length >= 1 || (dy < -95 && Math.abs(dx) < 55)) {
       triggerSecret();
     }
   };
@@ -403,10 +373,7 @@ const NewYearIntro = ({
       className={`ny26-intro${leaving ? " ny26-intro--leaving" : ""}`}
       style={{ "--ny26-duration": `${duration}ms`, "--ny26-time-scale": duration / 50000 }}
       aria-label="HyeSpace New Year 2027 celebration"
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onClick={handleClick}
     >
       <style>{
         /* Gesture-triggered secret note (hidden until awakened) */
