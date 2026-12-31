@@ -313,8 +313,16 @@ function FireworksSky({ duration }) {
   return <canvas ref={canvasRef} className="ny26-fireworks" aria-hidden="true" />;
 }
 
-const NewYearIntro = ({ onComplete, duration = 50000 }) => {
+const NewYearIntro = ({
+  onComplete,
+  duration = 50000,
+  secretNote = "You found it, Kendra. Didn’t need a whole spotlight—just wanted to say I’m really glad I’m stepping into 2027 with you.",
+}) => {
   const [leaving, setLeaving] = useState(false);
+  const [secretOpen, setSecretOpen] = useState(false);
+  const tapTimesRef = useRef([]);
+  const holdTimerRef = useRef(null);
+  const touchStartRef = useRef(null);
   const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const skipTimerRef = useRef(null);
@@ -336,8 +344,51 @@ const NewYearIntro = ({ onComplete, duration = 50000 }) => {
       window.clearTimeout(leaveTimer);
       window.clearTimeout(completeTimer);
       window.clearTimeout(skipTimerRef.current);
+      window.clearTimeout(holdTimerRef.current);
     };
   }, [duration]);
+
+  const triggerSecret = () => {
+    setSecretOpen((prev) => !prev);
+  };
+
+  const handlePointerDown = (e) => {
+    // Ignore clicks on buttons so Skip stays normal
+    if (e.target.closest("button")) return;
+    window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      triggerSecret();
+    }, 900);
+  };
+
+  const handlePointerUp = (e) => {
+    window.clearTimeout(holdTimerRef.current);
+    if (e.target.closest("button")) return;
+    const now = Date.now();
+    tapTimesRef.current = tapTimesRef.current.filter((t) => now - t < 650);
+    tapTimesRef.current.push(now);
+    if (tapTimesRef.current.length >= 3) {
+      tapTimesRef.current = [];
+      triggerSecret();
+    }
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length === 1) {
+      touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!touchStartRef.current || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+    // Two-finger or deliberate upward swipe gesture
+    if (e.touches.length >= 1 || (dy < -95 && Math.abs(dx) < 55)) {
+      triggerSecret();
+    }
+  };
 
   const skipIntro = () => {
     if (completedRef.current) return;
@@ -352,8 +403,49 @@ const NewYearIntro = ({ onComplete, duration = 50000 }) => {
       className={`ny26-intro${leaving ? " ny26-intro--leaving" : ""}`}
       style={{ "--ny26-duration": `${duration}ms`, "--ny26-time-scale": duration / 50000 }}
       aria-label="HyeSpace New Year 2027 celebration"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      <style>{`
+      <style>{
+        /* Gesture-triggered secret note (hidden until awakened) */
+        .ny26-secret-layer {
+          position:fixed; inset:0; z-index:25;
+          display:flex; align-items:center; justify-content:center;
+          padding:24px; pointer-events:none;
+          opacity:0; transform:translateY(10px) scale(.98);
+          transition:opacity .45s cubic-bezier(.2,.72,.2,1), transform .45s cubic-bezier(.2,.72,.2,1);
+        }
+        .ny26-secret-layer--visible {
+          opacity:1; transform:none; pointer-events:auto;
+        }
+        .ny26-secret-card {
+          position:relative; max-width:min(420px, 90vw); padding:22px 24px;
+          border-radius:18px;
+          border:1px solid rgba(244,214,165,.28);
+          background:rgba(10,10,14,.84);
+          box-shadow:0 20px 60px rgba(0,0,0,.65);
+          backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+          text-align:center;
+        }
+        .ny26-secret-tag {
+          font-size:9px; letter-spacing:.34em; text-transform:uppercase;
+          color:rgba(230,200,154,.72);
+        }
+        .ny26-secret-msg {
+          margin:12px 0 0; font-size:15px; line-height:1.6;
+          color:#f8f4eb; font-weight:400;
+        }
+        .ny26-secret-close {
+          margin-top:16px; padding:6px 14px; border-radius:999px;
+          border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+          color:rgba(255,255,255,.78); font:inherit; font-size:10px;
+          letter-spacing:.16em; text-transform:uppercase; cursor:pointer;
+        }
+        .ny26-secret-close:hover { color:#fff; border-color:rgba(255,255,255,.38); }
+
+
         .ny26-intro {
           position:fixed; inset:0; z-index:100000; overflow:hidden; isolation:isolate;
           color:#f8f4eb; background:#030305; font-family:inherit;
@@ -726,6 +818,26 @@ const NewYearIntro = ({ onComplete, duration = 50000 }) => {
         <img className="ny26-finale-logo" src="/assets/icons/hyespace-logo.svg" alt="" />
         <div className="ny26-finale-name">HyeSpace</div>
         <div className="ny26-finale-happy">Wishing you a great 2027</div>
+      </div>
+
+      <div
+        className={`ny26-secret-layer${secretOpen ? " ny26-secret-layer--visible" : ""}`}
+        aria-hidden={!secretOpen}
+      >
+        <div className="ny26-secret-card">
+          <div className="ny26-secret-tag">Hidden note · 2027</div>
+          <p className="ny26-secret-msg">{secretNote}</p>
+          <button
+            type="button"
+            className="ny26-secret-close"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSecretOpen(false);
+            }}
+          >
+            Hide
+          </button>
+        </div>
       </div>
 
       <button className="ny26-skip" type="button" onClick={skipIntro}>Skip</button>
